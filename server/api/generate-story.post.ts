@@ -1,9 +1,12 @@
 import { GoogleGenAI } from '@google/genai'
+import { supabase } from '~/lib/supabase'
+import { uploadImageToR2, generateUniqueFileName } from '~/lib/r2'
+import type { StoryData, ThemeStyles, GenerateStoryRequest } from '~/types'
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
-    const { theme, input } = body
+    const { theme, input, workflowId } = body
 
     if (!theme || !input) {
       throw createError({
@@ -12,10 +15,22 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    // Set workflow status to generating if workflowId is provided
+    if (workflowId) {
+      const { error: statusError } = await supabase
+        .from('workflows')
+        .update({ status: 'generating' })
+        .eq('id', workflowId)
+      
+      if (statusError) {
+        console.error('Error updating workflow status:', statusError)
+      }
+    }
+
     const config = useRuntimeConfig()
     const ai = new GoogleGenAI({ apiKey: config.geminiApiKey })
 
-    const themeStyles = {
+    const themeStyles: ThemeStyles = {
       anime: 'Japanese anime style with expressive characters, vibrant colors, and dynamic poses',
       cinematic: 'Cinematic movie style with dramatic lighting, realistic proportions, and film-like composition',
       abstract: 'Abstract art style using colors, shapes, and forms to represent emotions and concepts'
@@ -76,11 +91,26 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
     })
 
     const acts = []
+    const imageUrls: string[] = []
     
-    for (let i = 0; i < response.generatedImages.length && i < storyStructure.acts.length; i++) {
-      const generatedImage = response.generatedImages[i]
-      const imageBytes = generatedImage.image.imageBytes
+    for (let i = 0; i < response.generatedImages!.length && i < storyStructure.acts.length; i++) {
+      const generatedImage = response.generatedImages![i]
+      const imageBytes = generatedImage.image!.imageBytes!
       const actData = storyStructure.acts[i]
+      
+      // Upload image to R2 if workflowId is provided
+      let imageUrl = ''
+      if (workflowId) {
+        try {
+          const fileName = generateUniqueFileName(workflowId, i)
+          const base64Data = `data:image/png;base64,${imageBytes}`
+          imageUrl = await uploadImageToR2(base64Data, fileName)
+          imageUrls.push(imageUrl)
+        } catch (uploadError) {
+          console.error('Error uploading image to R2:', uploadError)
+          // Continue with base64 data as fallback
+        }
+      }
       
       acts.push({
         id: `act-${i + 1}`,
@@ -89,11 +119,11 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
         text: actData.text,
         sceneDescription: actData.sceneDescription,
         imageData: `data:image/png;base64,${imageBytes}`,
-        imageUrl: '' // For future use with persistent storage
+        imageUrl: imageUrl
       })
     }
 
-    const story = {
+    const story: StoryData = {
       title: generateTitle(input),
       theme: theme,
       acts: acts,
@@ -110,10 +140,45 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
       }))
     }
 
+    // Update workflow in database if workflowId is provided
+    if (workflowId) {
+      try {
+        const { error: updateError } = await supabase
+          .from('workflows')
+          .update({
+            status: 'completed',
+            story_data: story,
+            image_urls: imageUrls.length > 0 ? imageUrls : undefined
+          })
+          .eq('id', workflowId)
+
+        if (updateError) {
+          console.error('Error updating workflow:', updateError)
+        }
+      } catch (dbError) {
+        console.error('Database error:', dbError)
+        // Don't fail the request, just log the error
+      }
+    }
+
     return story
 
   } catch (error) {
     console.error('Story generation error:', error)
+    
+    // Set workflow to failed if workflowId is provided
+    const body = await readBody(event)
+    if (body.workflowId) {
+      try {
+        await supabase
+          .from('workflows')
+          .update({ status: 'failed' })
+          .eq('id', body.workflowId)
+      } catch (dbError) {
+        console.error('Error updating workflow status to failed:', dbError)
+      }
+    }
+    
     throw createError({
       statusCode: 500,
       statusMessage: 'Failed to generate story'
