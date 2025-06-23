@@ -1,12 +1,11 @@
 <template>
   <div class="space-y-4">
-    <h3 class="text-lg font-semibold">Choose Your Story Theme</h3>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <UCard
+      <div
         v-for="theme in themes"
         :key="theme.id"
         :class="[
-          'cursor-pointer transition-all hover:scale-105',
+          'cursor-pointer transition-all hover:scale-105 p-4 bg-card rounded-lg border border-border',
           selectedTheme === theme.id ? 'ring-2 ring-primary' : ''
         ]"
         @click="$emit('select', theme.id)"
@@ -14,14 +13,15 @@
         <div class="text-center space-y-2">
           <div class="text-3xl">{{ theme.icon }}</div>
           <h4 class="font-medium">{{ theme.name }}</h4>
-          <p class="text-sm text-gray-600">{{ theme.description }}</p>
+          <p class="text-sm text-muted-foreground">{{ theme.description }}</p>
         </div>
-      </UCard>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
+
 const props = defineProps({
   selectedTheme: String
 })

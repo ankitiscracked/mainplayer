@@ -2,106 +2,232 @@
   <div class="h-screen bg-background flex flex-col">
     <!-- Main Content Area -->
     <div class="flex flex-1">
-      <!-- Left Panel - Fixed with scrollable content -->
-      <div class="w-80 bg-card border-r border-border flex flex-col fixed left-0 top-0 bottom-0">
-        <div class="p-6 flex-1 overflow-y-auto">
-          <div class="mb-4">
-            <h3 class="text-lg font-semibold mb-2 text-foreground">
-              Choose Your Theme
-            </h3>
-            <p class="text-sm text-muted-foreground mb-4">
-              Select the visual style for your story
-            </p>
-          </div>
-          <ThemeSelector
-            :selected-theme="selectedTheme"
-            @select="selectedTheme = $event"
-          />
-          <div
-            v-if="selectedTheme"
-            class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg"
-          >
-            <div class="flex items-center text-green-700">
-              <CheckCircle class="w-4 h-4 mr-2" />
-              <span class="text-sm font-medium"
-                >{{ selectedTheme }} theme selected</span
-              >
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Panel - Generated Images -->
-      <div class="flex flex-col flex-1 ml-80">
-        <!-- New Story Button -->
+      <!-- Main Panel - Full Width -->
+      <div class="flex flex-col flex-1">
+        <!-- Header Controls -->
         <div v-if="currentStory" class="bg-card border-b border-border p-4">
-          <Button variant="outline" @click="resetStory" class="ml-auto block">
-            New Story
-          </Button>
-        </div>
-        <div class="flex-1 bg-muted/30 p-6 overflow-y-auto pb-32">
-          <div
-            v-if="!currentStory"
-            class="flex items-center justify-center h-full"
-          >
-            <div class="text-center text-muted-foreground">
-              <div class="text-6xl mb-4">🎨</div>
-              <h3 class="text-xl font-medium mb-2 text-foreground">
-                Ready to Create
-              </h3>
-              <p>Select a theme and describe your story below</p>
-            </div>
-          </div>
-
-          <div v-else class="space-y-6">
-            <div class="text-center">
-              <h2 class="text-2xl font-bold mb-2 text-foreground">
-                {{ currentStory.title }}
-              </h2>
-              <p class="text-muted-foreground">
-                {{ currentStory.theme }} Style
-              </p>
-            </div>
-
-            <div class="flex flex-col gap-6">
-              <div
-                v-for="(panel, index) in currentStory.panels"
-                :key="index"
-                class="space-y-3"
+          <div class="flex justify-between items-center">
+            <div class="flex space-x-2">
+              <Button 
+                v-if="appMode === 'viewing'" 
+                @click="startEditing" 
+                variant="outline"
               >
-                <Card class="overflow-hidden">
-                  <img
-                    :src="panel.imageData || panel.imageUrl"
-                    :alt="`Panel ${index + 1}`"
-                    class="w-full h-64 object-cover"
+                Edit Story
+              </Button>
+              <Button 
+                v-if="appMode === 'editing'" 
+                @click="saveEdits" 
+                variant="default"
+              >
+                Save Changes
+              </Button>
+              <Button 
+                v-if="appMode === 'editing'" 
+                @click="cancelEditing" 
+                variant="outline"
+              >
+                Cancel
+              </Button>
+            </div>
+            <Button variant="outline" @click="resetStory">
+              New Story
+            </Button>
+          </div>
+        </div>
+        <!-- Main Content Area -->
+        <div class="flex flex-1">
+          <!-- Story Display Area -->
+          <div 
+            :class="[
+              'flex-1 bg-muted/30 p-6 overflow-y-auto',
+              appMode === 'editing' ? 'pr-0 pb-6' : 'pb-32'
+            ]"
+          >
+            <!-- Input Mode -->
+            <div
+              v-if="!currentStory"
+              class="flex items-center justify-center h-full"
+            >
+              <div class="text-center text-muted-foreground max-w-2xl">
+                <div class="text-6xl mb-4">🎨</div>
+                <h3 class="text-xl font-medium mb-2 text-foreground">
+                  Ready to Create Your Story
+                </h3>
+                <p class="mb-8">Choose a theme and describe your story to get started</p>
+                
+                <!-- Theme Selector in Main Area -->
+                <div class="mb-8">
+                  <h4 class="text-lg font-semibold mb-4 text-foreground">Choose Your Theme</h4>
+                  <ThemeSelector
+                    :selected-theme="selectedTheme"
+                    @select="selectedTheme = $event"
                   />
-                </Card>
-                <div class="text-center">
-                  <h4 class="font-medium text-sm text-foreground">
-                    {{ ["Beginning", "Middle", "Resolution"][index] }}
-                  </h4>
-                  <p class="text-xs text-muted-foreground mt-1">
-                    {{ panel.description }}
-                  </p>
+                  <div
+                    v-if="selectedTheme"
+                    class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg inline-block"
+                  >
+                    <div class="flex items-center text-green-700">
+                      <CheckCircle class="w-4 h-4 mr-2" />
+                      <span class="text-sm font-medium"
+                        >{{ selectedTheme }} theme selected</span
+                      >
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="flex justify-center space-x-3">
-              <Button
-                @click="saveStory"
-                :disabled="saving"
-                class="bg-green-600 hover:bg-green-700"
-              >
-                <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
-                <Save v-else class="mr-2 h-4 w-4" />
-                {{ saving ? "Saving..." : "Save Story" }}
-              </Button>
+            <!-- Story Display -->
+            <div v-else class="space-y-6">
+              <div class="text-center">
+                <h2 class="text-2xl font-bold mb-2 text-foreground">
+                  {{ currentStory.title }}
+                </h2>
+                <p class="text-muted-foreground">
+                  {{ currentStory.theme }} Style
+                </p>
+              </div>
+
+              <div class="flex flex-col gap-6">
+                <div
+                  v-for="(act, index) in displayStory.acts || displayStory.panels || []"
+                  :key="act.id || index"
+                  class="space-y-3"
+                >
+                  <Card class="overflow-hidden relative">
+                    <img
+                      :src="act.imageData || act.imageUrl"
+                      :alt="`Act ${index + 1}`"
+                      class="w-full h-64 object-cover"
+                    />
+                    <!-- Text overlay for acts -->
+                    <div 
+                      v-if="act.text"
+                      class="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-3"
+                    >
+                      <p class="text-sm font-medium">{{ act.text }}</p>
+                    </div>
+                  </Card>
+                  <div class="text-center">
+                    <h4 class="font-medium text-sm text-foreground">
+                      {{ act.title || ["Beginning", "Middle", "Resolution"][index] }}
+                    </h4>
+                    <p class="text-xs text-muted-foreground mt-1">
+                      {{ act.sceneDescription || act.description }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="appMode === 'viewing'" class="flex justify-center space-x-3">
+                <Button
+                  @click="saveStory"
+                  :disabled="saving"
+                  class="bg-green-600 hover:bg-green-700"
+                >
+                  <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
+                  <Save v-else class="mr-2 h-4 w-4" />
+                  {{ saving ? "Saving..." : "Save Story" }}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Edit Panel (Right Side) -->
+          <div 
+            v-if="appMode === 'editing'" 
+            class="w-96 bg-card border-l border-border flex flex-col"
+          >
+            <div class="p-4 border-b border-border">
+              <h3 class="text-lg font-semibold text-foreground">Edit Story</h3>
+              <p class="text-sm text-muted-foreground">Modify acts and story structure</p>
+            </div>
+            
+            <div class="flex-1 p-4 overflow-y-auto">
+              <div class="space-y-4">
+                <div 
+                  v-for="(act, index) in editingStory?.acts || editingStory?.panels || currentStory?.acts || currentStory?.panels || []"
+                  :key="act.id || index"
+                  class="border border-border rounded-lg p-4"
+                >
+                  <div class="flex justify-between items-center mb-3">
+                    <h4 class="font-medium text-sm">
+                      Act {{ index + 1 }}: {{ act.title || ["Beginning", "Middle", "Resolution"][index] || 'New Act' }}
+                    </h4>
+                    <div class="flex space-x-1">
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        class="text-blue-500 hover:text-blue-700"
+                        @click="regenerateAct(index)"
+                        :disabled="regeneratingAct === index"
+                      >
+                        {{ regeneratingAct === index ? 'Regenerating...' : 'Regenerate' }}
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        class="text-red-500 hover:text-red-700"
+                        @click="deleteAct(index)"
+                        :disabled="getEditingActs().length <= 1"
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <!-- Act Title -->
+                  <div class="mb-3">
+                    <label class="block text-xs font-medium text-muted-foreground mb-1">Act Title</label>
+                    <input 
+                      type="text"
+                      :value="act.title || ''"
+                      @input="updateActField(index, 'title', $event.target.value)"
+                      class="w-full px-2 py-1 text-sm border border-border rounded bg-background"
+                      placeholder="Act title..."
+                    />
+                  </div>
+                  
+                  <!-- Comic Text -->
+                  <div class="mb-3">
+                    <label class="block text-xs font-medium text-muted-foreground mb-1">Comic Text</label>
+                    <Textarea 
+                      :model-value="act.text || ''"
+                      @update:model-value="updateActField(index, 'text', $event)"
+                      :rows="2"
+                      class="text-sm"
+                      placeholder="Text to appear in the comic panel..."
+                    />
+                  </div>
+                  
+                  <!-- Scene Description -->
+                  <div>
+                    <label class="block text-xs font-medium text-muted-foreground mb-1">Scene Description</label>
+                    <Textarea 
+                      :model-value="act.sceneDescription || act.description || ''"
+                      @update:model-value="updateActField(index, 'sceneDescription', $event)"
+                      :rows="3"
+                      class="text-sm"
+                      placeholder="Detailed scene description..."
+                    />
+                  </div>
+                </div>
+                
+                <Button 
+                  variant="outline" 
+                  class="w-full"
+                  @click="addNewAct"
+                >
+                  + Add New Act
+                </Button>
+              </div>
             </div>
           </div>
         </div>
         <div
-          class="bg-card border-t border-border p-6 transition-all duration-200 fixed bottom-0 right-0 left-80 z-10"
+          v-if="appMode !== 'editing'"
+          class="bg-card border-t border-border p-6 transition-all duration-200 fixed bottom-0 right-0 left-0 z-10"
           :class="{ 'shadow-lg border-primary/50': isInputFocused }"
         >
           <div class="max-w-4xl mx-auto">
@@ -163,9 +289,16 @@ const userInput = ref("");
 const loading = ref(false);
 const saving = ref(false);
 const isInputFocused = ref(false);
+const appMode = ref('input'); // 'input' | 'viewing' | 'editing'
+const editingStory = ref(null);
+const regeneratingAct = ref(-1);
 
 const canGenerate = computed(() => {
   return selectedTheme.value && userInput.value.trim().length > 10;
+});
+
+const displayStory = computed(() => {
+  return currentStory.value;
 });
 
 const generateStory = async () => {
@@ -183,6 +316,7 @@ const generateStory = async () => {
     });
 
     currentStory.value = story;
+    appMode.value = 'viewing';
     toast.success("Story Generated!", {
       description: "Your visual story has been created.",
     });
@@ -216,7 +350,170 @@ const saveStory = async () => {
 
 const resetStory = () => {
   currentStory.value = null;
+  editingStory.value = null;
   userInput.value = "";
+  appMode.value = 'input';
+};
+
+const startEditing = () => {
+  const story = JSON.parse(JSON.stringify(currentStory.value));
+  
+  // Convert panels to acts if needed (backward compatibility)
+  if (!story.acts && story.panels) {
+    story.acts = story.panels.map((panel, index) => ({
+      id: `act-${index + 1}`,
+      actNumber: index + 1,
+      title: ["Beginning", "Middle", "Resolution"][index] || `Act ${index + 1}`,
+      text: `Act ${index + 1}`,
+      sceneDescription: panel.description,
+      imageData: panel.imageData,
+      imageUrl: panel.imageUrl || ''
+    }));
+  }
+  
+  editingStory.value = story;
+  appMode.value = 'editing';
+};
+
+const cancelEditing = () => {
+  editingStory.value = null;
+  appMode.value = 'viewing';
+};
+
+const saveEdits = async () => {
+  if (!editingStory.value) return;
+  
+  const updatedStory = JSON.parse(JSON.stringify(editingStory.value));
+  
+  // Update panels for backward compatibility
+  if (updatedStory.acts) {
+    updatedStory.panels = updatedStory.acts.map(act => ({
+      imageData: act.imageData,
+      imageUrl: act.imageUrl,
+      description: `${act.title}: ${act.text}`
+    }));
+  }
+  
+  currentStory.value = updatedStory;
+  appMode.value = 'viewing';
+  editingStory.value = null;
+  
+  toast.success("Story Updated!", {
+    description: "Your changes have been applied.",
+  });
+};
+
+const getEditingActs = () => {
+  if (!editingStory.value) return [];
+  return editingStory.value.acts || editingStory.value.panels || [];
+};
+
+const updateActField = (index, field, value) => {
+  if (!editingStory.value) return;
+  
+  const acts = getEditingActs();
+  if (acts[index]) {
+    // Handle both acts and panels structure
+    if (editingStory.value.acts) {
+      editingStory.value.acts[index][field] = value;
+    } else if (editingStory.value.panels && field === 'sceneDescription') {
+      editingStory.value.panels[index].description = value;
+    }
+  }
+};
+
+const addNewAct = () => {
+  if (!editingStory.value) return;
+  
+  const acts = getEditingActs();
+  const newActNumber = acts.length + 1;
+  
+  const newAct = {
+    id: `act-${newActNumber}`,
+    actNumber: newActNumber,
+    title: `Act ${newActNumber}`,
+    text: "New act text...",
+    sceneDescription: "New act description...",
+    imageUrl: "",
+    imageData: ""
+  };
+  
+  if (editingStory.value.acts) {
+    editingStory.value.acts.push(newAct);
+  } else {
+    // Handle panels structure
+    const newPanel = {
+      description: "New act description...",
+      imageUrl: "",
+      imageData: ""
+    };
+    if (!editingStory.value.panels) editingStory.value.panels = [];
+    editingStory.value.panels.push(newPanel);
+  }
+};
+
+const deleteAct = (index) => {
+  if (!editingStory.value) return;
+  
+  const acts = getEditingActs();
+  if (acts.length <= 1) return;
+  
+  if (editingStory.value.acts) {
+    editingStory.value.acts.splice(index, 1);
+    // Renumber remaining acts
+    editingStory.value.acts.forEach((act, i) => {
+      act.actNumber = i + 1;
+      act.id = `act-${i + 1}`;
+    });
+  } else if (editingStory.value.panels) {
+    editingStory.value.panels.splice(index, 1);
+  }
+};
+
+const regenerateAct = async (index) => {
+  if (!editingStory.value || regeneratingAct.value !== -1) return;
+  
+  const acts = getEditingActs();
+  const act = acts[index];
+  if (!act) return;
+  
+  regeneratingAct.value = index;
+  
+  try {
+    const response = await $fetch("/api/regenerate-act", {
+      method: "POST",
+      body: {
+        act: {
+          actNumber: act.actNumber || index + 1,
+          title: act.title || `Act ${index + 1}`,
+          text: act.text || '',
+          sceneDescription: act.sceneDescription || act.description || ''
+        },
+        theme: currentStory.value?.theme || selectedTheme.value,
+        storyContext: currentStory.value?.metadata?.originalInput || ''
+      },
+    });
+
+    if (response.success && response.imageData) {
+      // Update the act with new image
+      if (editingStory.value.acts) {
+        editingStory.value.acts[index].imageData = response.imageData;
+      } else if (editingStory.value.panels) {
+        editingStory.value.panels[index].imageData = response.imageData;
+      }
+      
+      toast.success("Act Regenerated!", {
+        description: `Act ${index + 1} has been regenerated with a new image.`,
+      });
+    }
+  } catch (error) {
+    console.error("Regeneration failed:", error);
+    toast.error("Regeneration Failed", {
+      description: "Please try again.",
+    });
+  } finally {
+    regeneratingAct.value = -1;
+  }
 };
 
 useHead({

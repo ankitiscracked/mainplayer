@@ -21,6 +21,31 @@ export default defineEventHandler(async (event) => {
       abstract: 'Abstract art style using colors, shapes, and forms to represent emotions and concepts'
     }
 
+    // For now, let's use a simplified approach with default 3-act structure
+    // and work on getting the basic image generation working first
+    const storyStructure = {
+      acts: [
+        {
+          actNumber: 1,
+          title: "Beginning",
+          text: "The journey begins...",
+          sceneDescription: "Establish the emotional state or situation from: " + input
+        },
+        {
+          actNumber: 2,
+          title: "Development", 
+          text: "The story unfolds...",
+          sceneDescription: "Show the peak of the emotional journey from: " + input
+        },
+        {
+          actNumber: 3,
+          title: "Resolution",
+          text: "Finding peace...",
+          sceneDescription: "Provide closure or transformation from: " + input
+        }
+      ]
+    }
+
     const prompt = `
 Create a cohesive 3-panel visual story based on this emotional input: "${input}"
 
@@ -36,6 +61,8 @@ Maintain consistent visual elements throughout:
 - Color palette that reflects the emotional tone
 - Setting/environment consistency
 - ${themeStyles[theme]}
+- Comic book panel composition
+- Space for text overlays in each panel
 
 Each image should flow naturally to the next, creating a cohesive narrative arc.
 `
@@ -48,28 +75,39 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
       },
     })
 
-    const panels = []
-    const panelDescriptions = [
-      'The beginning of your emotional journey',
-      'The heart of the experience', 
-      'Finding resolution and growth'
-    ]
-
-    for (let i = 0; i < response.generatedImages.length; i++) {
+    const acts = []
+    
+    for (let i = 0; i < response.generatedImages.length && i < storyStructure.acts.length; i++) {
       const generatedImage = response.generatedImages[i]
       const imageBytes = generatedImage.image.imageBytes
+      const actData = storyStructure.acts[i]
       
-      panels.push({
+      acts.push({
+        id: `act-${i + 1}`,
+        actNumber: actData.actNumber,
+        title: actData.title,
+        text: actData.text,
+        sceneDescription: actData.sceneDescription,
         imageData: `data:image/png;base64,${imageBytes}`,
-        description: panelDescriptions[i]
+        imageUrl: '' // For future use with persistent storage
       })
     }
 
     const story = {
       title: generateTitle(input),
       theme: theme,
-      panels: panels,
-      generatedAt: new Date().toISOString()
+      acts: acts,
+      metadata: {
+        totalActs: acts.length,
+        originalInput: input,
+        generatedAt: new Date().toISOString()
+      },
+      // Keep panels for backward compatibility during transition
+      panels: acts.map(act => ({
+        imageData: act.imageData,
+        imageUrl: act.imageUrl,
+        description: `${act.title}: ${act.text}`
+      }))
     }
 
     return story
