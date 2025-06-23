@@ -53,7 +53,7 @@ import {
 } from '@/components/ui/sidebar'
 import { Home, FileText } from 'lucide-vue-next'
 
-const { getDrafts } = useWorkflows()
+const { getDrafts } = useStories()
 const draftCount = ref(0)
 
 const updateDraftCount = async () => {

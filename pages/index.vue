@@ -73,42 +73,51 @@
         </div>
 
         <!-- Story Display -->
-        <div v-else class="space-y-6">
+        <div v-else-if="currentStory" class="space-y-6">
           <div class="text-center">
             <h2 class="text-2xl font-bold mb-2 text-foreground">
-              {{ currentStory.title }}
+              {{ currentStory?.title || 'Untitled Story' }}
             </h2>
             <p class="text-muted-foreground">
-              {{ currentStory.theme }} Style
+              {{ currentStory?.theme || 'Unknown' }} Style
             </p>
           </div>
 
           <div class="flex flex-col gap-6">
             <div
-              v-for="(act, index) in displayStory.acts || displayStory.panels || []"
-              :key="act.id || index"
+              v-for="(act, index) in (displayStory?.acts || displayStory?.panels || []).filter(Boolean)"
+              :key="act?.id || index"
               class="space-y-3"
             >
               <Card class="overflow-hidden relative">
-                <img
-                  :src="act.imageData || act.imageUrl"
-                  :alt="`Act ${index + 1}`"
-                  class="w-full h-64 object-cover"
-                />
+                <div v-if="act?.imageData || act?.imageUrl" class="w-full h-64 relative">
+                  <img
+                    :src="act?.imageData || act?.imageUrl"
+                    :alt="`Act ${index + 1}`"
+                    class="w-full h-64 object-cover"
+                    @error="handleImageError($event)"
+                  />
+                </div>
+                <div v-else class="w-full h-64 bg-muted flex items-center justify-center">
+                  <div class="text-center text-muted-foreground">
+                    <div class="text-4xl mb-2">🖼️</div>
+                    <p class="text-sm">No image available</p>
+                  </div>
+                </div>
                 <!-- Text overlay for acts -->
                 <div 
-                  v-if="act.text"
+                  v-if="act?.text"
                   class="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-3"
                 >
-                  <p class="text-sm font-medium">{{ act.text }}</p>
+                  <p class="text-sm font-medium">{{ act?.text }}</p>
                 </div>
               </Card>
               <div class="text-center">
                 <h4 class="font-medium text-sm text-foreground">
-                  {{ act.title || ["Beginning", "Middle", "Resolution"][index] }}
+                  Act {{ index + 1 }}
                 </h4>
                 <p class="text-xs text-muted-foreground mt-1">
-                  {{ act.sceneDescription || act.description }}
+                  {{ act?.sceneDescription || act?.description || 'No description available' }}
                 </p>
               </div>
             </div>
@@ -126,6 +135,14 @@
             </Button>
           </div>
         </div>
+        
+        <!-- Fallback for edge cases -->
+        <div v-else class="flex items-center justify-center h-full">
+          <div class="text-center text-muted-foreground">
+            <div class="text-4xl mb-4">⚠️</div>
+            <p>Something went wrong. Please try refreshing the page.</p>
+          </div>
+        </div>
       </div>
 
       <!-- Edit Panel (Right Side) -->
@@ -141,13 +158,13 @@
         <div class="flex-1 p-4 overflow-y-auto">
           <div class="space-y-4">
             <div 
-              v-for="(act, index) in editingStory?.acts || editingStory?.panels || currentStory?.acts || currentStory?.panels || []"
-              :key="act.id || index"
+              v-for="(act, index) in getEditingActs().filter(Boolean)"
+              :key="act?.id || index"
               class="border border-border rounded-lg p-4"
             >
               <div class="flex justify-between items-center mb-3">
                 <h4 class="font-medium text-sm">
-                  Act {{ index + 1 }}: {{ act.title || ["Beginning", "Middle", "Resolution"][index] || 'New Act' }}
+                  Act {{ index + 1 }}
                 </h4>
                 <div class="flex space-x-1">
                   <Button 
@@ -164,30 +181,19 @@
                     variant="ghost" 
                     class="text-red-500 hover:text-red-700"
                     @click="deleteAct(index)"
-                    :disabled="getEditingActs().length <= 1"
+                    :disabled="(getEditingActs() || []).length <= 1"
                   >
                     Delete
                   </Button>
                 </div>
               </div>
               
-              <!-- Act Title -->
-              <div class="mb-3">
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Act Title</label>
-                <input 
-                  type="text"
-                  :value="act.title || ''"
-                  @input="updateActField(index, 'title', $event.target.value)"
-                  class="w-full px-2 py-1 text-sm border border-border rounded bg-background"
-                  placeholder="Act title..."
-                />
-              </div>
               
               <!-- Comic Text -->
               <div class="mb-3">
                 <label class="block text-xs font-medium text-muted-foreground mb-1">Comic Text</label>
                 <Textarea 
-                  :model-value="act.text || ''"
+                  :model-value="act?.text || ''"
                   @update:model-value="updateActField(index, 'text', $event)"
                   :rows="2"
                   class="text-sm"
@@ -197,13 +203,13 @@
               
               <!-- Scene Description -->
               <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Scene Description</label>
+                <label class="block text-xs font-medium text-muted-foreground mb-1">Expanded Story</label>
                 <Textarea 
-                  :model-value="act.sceneDescription || act.description || ''"
+                  :model-value="act?.sceneDescription || act?.description || ''"
                   @update:model-value="updateActField(index, 'sceneDescription', $event)"
-                  :rows="3"
+                  :rows="4"
                   class="text-sm"
-                  placeholder="Detailed scene description..."
+                  placeholder="The expanded, coherent story chunk from the original prompt..."
                 />
               </div>
             </div>
@@ -240,10 +246,10 @@
               }"
             />
             <div
-              v-if="userInput.length > 0"
+              v-if="userInput && userInput.length > 0"
               class="absolute bottom-2 right-2 text-xs text-muted-foreground"
             >
-              {{ userInput.length }} characters
+              {{ (userInput || '').length }} characters
             </div>
           </div>
           <Button
@@ -257,7 +263,7 @@
           </Button>
         </div>
         <div
-          v-if="!selectedTheme && userInput.length > 0"
+          v-if="!selectedTheme && userInput && userInput.length > 0"
           class="mt-2 text-sm text-orange-600 flex items-center"
         >
           <AlertTriangle class="w-4 h-4 mr-1" />
@@ -280,8 +286,9 @@ import { toast } from "vue-sonner";
 import ThemeSelector from "@/components/ThemeSelector.vue";
 
 const route = useRoute()
-const { saveDraft, updateDraft, completeDraft, getWorkflow, generateTitle, setFailed } = useWorkflows()
+const { saveDraft, updateDraft, completeDraft, getStory, getStoryWithActs, generateTitle, setFailed, saveStoryActs } = useStories()
 
+// Initialize all reactive refs with safe defaults
 const currentStory = ref(null);
 const selectedTheme = ref("");
 const userInput = ref("");
@@ -291,31 +298,90 @@ const isInputFocused = ref(false);
 const appMode = ref('input'); // 'input' | 'viewing' | 'editing'
 const editingStory = ref(null);
 const regeneratingAct = ref(-1);
-const currentDraftId = ref<string | null>(null);
+const currentStoryId = ref(null);
+
+// Ensure reactive references are properly initialized
+watch([currentStory, editingStory], () => {
+  // Force reactivity update when story data changes
+}, { deep: true })
 
 const canGenerate = computed(() => {
-  return selectedTheme.value && userInput.value.trim().length > 10;
+  try {
+    return selectedTheme.value && userInput.value && userInput.value.trim().length > 10;
+  } catch (error) {
+    console.warn('Error in canGenerate computed:', error);
+    return false;
+  }
 });
 
 const displayStory = computed(() => {
-  return currentStory.value;
+  try {
+    return currentStory.value || null;
+  } catch (error) {
+    console.warn('Error in displayStory computed:', error);
+    return null;
+  }
 });
 
-// Load workflow if coming from drafts
+// Load story if coming from drafts
 onMounted(async () => {
-  if (route.query.draft) {
-    const draftId = String(route.query.draft)
-    const workflow = await getWorkflow(draftId)
-    if (workflow) {
-      currentDraftId.value = draftId
-      selectedTheme.value = workflow.theme
-      userInput.value = workflow.user_input
-      if (workflow.story_data) {
-        currentStory.value = workflow.story_data
-        appMode.value = 'editing'
-        startEditing()
+  try {
+    if (route.query.draft) {
+      const draftId = route.query.draft?.toString() || ''
+      console.log('Loading draft with ID:', draftId)
+      
+      // Try to get story with acts (new schema)
+      const storyWithActs = await getStoryWithActs(draftId)
+      if (storyWithActs) {
+        currentStoryId.value = draftId
+        selectedTheme.value = storyWithActs.story.theme
+        userInput.value = storyWithActs.story.user_input
+        
+        // Check if story has acts or is just a draft
+        if (storyWithActs.acts && Array.isArray(storyWithActs.acts) && storyWithActs.acts.length > 0) {
+          // Convert normalized acts to legacy format for display
+          const legacyStoryData = {
+            title: storyWithActs.story.title,
+            theme: storyWithActs.story.theme,
+            acts: storyWithActs.acts.map(act => ({
+              id: act.id || `act-${act.act_number}`,
+              actNumber: act.act_number,
+              text: act.text || '',
+              sceneDescription: act.scene_description || '',
+              imageData: act.image_data || '',
+              imageUrl: act.image_url || ''
+            })),
+            metadata: {
+              totalActs: storyWithActs.acts.length,
+              originalInput: storyWithActs.story.user_input,
+              generatedAt: storyWithActs.story.created_at || new Date().toISOString()
+            },
+            panels: [] // Legacy compatibility
+          }
+          
+          currentStory.value = legacyStoryData
+          appMode.value = 'editing'
+          startEditing()
+        }
+        // If no acts, just load the draft for editing
+      } else {
+        // Fallback to old schema
+        const story = await getStory(draftId)
+        if (story) {
+          currentStoryId.value = draftId
+          selectedTheme.value = story.theme
+          userInput.value = story.user_input
+          // Note: old schema compatibility would need story_data field
+          if (story.story_data) {
+            currentStory.value = story.story_data
+            appMode.value = 'editing'
+            startEditing()
+          }
+        }
       }
     }
+  } catch (error) {
+    console.error('Error loading draft:', error)
   }
 })
 
@@ -326,9 +392,9 @@ const generateStory = async () => {
 
   try {
     // Auto-save as draft before generating
-    if (!currentDraftId.value) {
+    if (!currentStoryId.value) {
       const title = generateTitle(userInput.value)
-      currentDraftId.value = await saveDraft(title, selectedTheme.value, userInput.value)
+      currentStoryId.value = await saveDraft(title, selectedTheme.value, userInput.value)
     }
 
     const story = await $fetch("/api/generate-story", {
@@ -336,7 +402,7 @@ const generateStory = async () => {
       body: {
         theme: selectedTheme.value,
         input: userInput.value.trim(),
-        workflowId: currentDraftId.value
+        storyId: currentStoryId.value
       },
     });
 
@@ -349,12 +415,12 @@ const generateStory = async () => {
   } catch (error) {
     console.error("Generation failed:", error);
     
-    // Mark workflow as failed
-    if (currentDraftId.value) {
+    // Mark story as failed
+    if (currentStoryId.value) {
       try {
-        await setFailed(currentDraftId.value)
+        await setFailed(currentStoryId.value)
       } catch (dbError) {
-        console.error("Error updating workflow status:", dbError)
+        console.error("Error updating story status:", dbError)
       }
     }
     
@@ -389,29 +455,48 @@ const resetStory = () => {
   editingStory.value = null;
   userInput.value = "";
   appMode.value = 'input';
-  currentDraftId.value = null;
+  currentStoryId.value = null;
   // Clear query params
   navigateTo('/')
 };
 
 const startEditing = () => {
-  const story = JSON.parse(JSON.stringify(currentStory.value));
-  
-  // Convert panels to acts if needed (backward compatibility)
-  if (!story.acts && story.panels) {
-    story.acts = story.panels.map((panel, index) => ({
-      id: `act-${index + 1}`,
-      actNumber: index + 1,
-      title: ["Beginning", "Middle", "Resolution"][index] || `Act ${index + 1}`,
-      text: `Act ${index + 1}`,
-      sceneDescription: panel.description,
-      imageData: panel.imageData,
-      imageUrl: panel.imageUrl || ''
-    }));
+  if (!currentStory.value) {
+    console.warn('Cannot start editing: no current story');
+    return;
   }
   
-  editingStory.value = story;
-  appMode.value = 'editing';
+  try {
+    const story = JSON.parse(JSON.stringify(currentStory.value));
+    
+    // Ensure story has a basic structure
+    if (!story.acts && !story.panels) {
+      story.acts = [];
+    }
+    
+    // Convert panels to acts if needed (backward compatibility)
+    if (!story.acts && story.panels && Array.isArray(story.panels)) {
+      story.acts = story.panels.map((panel, index) => ({
+        id: `act-${index + 1}`,
+        actNumber: index + 1,
+        text: `Act ${index + 1}`,
+        sceneDescription: panel.description || '',
+        imageData: panel.imageData || '',
+        imageUrl: panel.imageUrl || ''
+      }));
+    }
+    
+    // Ensure acts is an array
+    if (!Array.isArray(story.acts)) {
+      story.acts = [];
+    }
+    
+    editingStory.value = story;
+    appMode.value = 'editing';
+  } catch (error) {
+    console.error('Error starting edit mode:', error);
+    toast.error('Failed to enter edit mode');
+  }
 };
 
 const cancelEditing = () => {
@@ -422,62 +507,89 @@ const cancelEditing = () => {
 const saveEdits = async () => {
   if (!editingStory.value) return;
   
-  const updatedStory = JSON.parse(JSON.stringify(editingStory.value));
-  
-  // Update panels for backward compatibility
-  if (updatedStory.acts) {
-    updatedStory.panels = updatedStory.acts.map(act => ({
-      imageData: act.imageData,
-      imageUrl: act.imageUrl,
-      description: `${act.title}: ${act.text}`
-    }));
+  try {
+    const updatedStory = JSON.parse(JSON.stringify(editingStory.value));
+    
+    // Ensure acts is an array
+    if (!Array.isArray(updatedStory.acts)) {
+      updatedStory.acts = [];
+    }
+    
+    // Update panels for backward compatibility
+    if (updatedStory.acts && Array.isArray(updatedStory.acts)) {
+      updatedStory.panels = updatedStory.acts.map(act => ({
+        imageData: act.imageData || '',
+        imageUrl: act.imageUrl || '',
+        description: act.sceneDescription || ''
+      }));
+    }
+    
+    currentStory.value = updatedStory;
+    appMode.value = 'viewing';
+    editingStory.value = null;
+    
+    // Update story using new normalized schema
+    if (currentStoryId.value && updatedStory.acts && Array.isArray(updatedStory.acts)) {
+      const normalizedActs = updatedStory.acts.map((act, index) => ({
+        act_number: index + 1,
+        text: act.text || '',
+        scene_description: act.sceneDescription || '',
+        image_data: act.imageData || '',
+        image_url: act.imageUrl || ''
+      }))
+      
+      await saveStoryActs(currentStoryId.value, normalizedActs)
+    }
+    
+    toast.success("Story Updated!", {
+      description: "Your changes have been applied.",
+    });
+  } catch (error) {
+    console.error('Error saving edits:', error);
+    toast.error('Failed to save changes');
   }
-  
-  currentStory.value = updatedStory;
-  appMode.value = 'viewing';
-  editingStory.value = null;
-  
-  // Update draft
-  if (currentDraftId.value) {
-    await updateDraft(currentDraftId.value, { story_data: updatedStory })
-  }
-  
-  toast.success("Story Updated!", {
-    description: "Your changes have been applied.",
-  });
 };
 
 const getEditingActs = () => {
-  if (!editingStory.value) return [];
-  return editingStory.value.acts || editingStory.value.panels || [];
+  try {
+    if (!editingStory.value) return [];
+    const acts = editingStory.value.acts || editingStory.value.panels || [];
+    return Array.isArray(acts) ? acts : [];
+  } catch (error) {
+    console.warn('Error in getEditingActs:', error);
+    return [];
+  }
 };
 
 const updateActField = (index, field, value) => {
-  if (!editingStory.value) return;
-  
-  const acts = getEditingActs();
-  if (acts[index]) {
+  try {
+    if (!editingStory.value) return;
+    
+    const acts = getEditingActs() || [];
+    if (!Array.isArray(acts) || !acts[index]) return;
+    
     // Handle both acts and panels structure
-    if (editingStory.value.acts) {
+    if (editingStory.value.acts && Array.isArray(editingStory.value.acts) && editingStory.value.acts[index]) {
       editingStory.value.acts[index][field] = value;
-    } else if (editingStory.value.panels && field === 'sceneDescription') {
+    } else if (editingStory.value.panels && Array.isArray(editingStory.value.panels) && editingStory.value.panels[index] && field === 'sceneDescription') {
       editingStory.value.panels[index].description = value;
     }
+  } catch (error) {
+    console.warn('Error updating act field:', error);
   }
 };
 
 const addNewAct = () => {
   if (!editingStory.value) return;
   
-  const acts = getEditingActs();
+  const acts = getEditingActs() || [];
   const newActNumber = acts.length + 1;
   
   const newAct = {
     id: `act-${newActNumber}`,
     actNumber: newActNumber,
-    title: `Act ${newActNumber}`,
     text: "New act text...",
-    sceneDescription: "New act description...",
+    sceneDescription: "New expanded story segment...",
     imageUrl: "",
     imageData: ""
   };
@@ -499,17 +611,19 @@ const addNewAct = () => {
 const deleteAct = (index) => {
   if (!editingStory.value) return;
   
-  const acts = getEditingActs();
-  if (acts.length <= 1) return;
+  const acts = getEditingActs() || [];
+  if (!Array.isArray(acts) || acts.length <= 1) return;
   
-  if (editingStory.value.acts) {
+  if (editingStory.value.acts && Array.isArray(editingStory.value.acts)) {
     editingStory.value.acts.splice(index, 1);
     // Renumber remaining acts
     editingStory.value.acts.forEach((act, i) => {
-      act.actNumber = i + 1;
-      act.id = `act-${i + 1}`;
+      if (act) {
+        act.actNumber = i + 1;
+        act.id = `act-${i + 1}`;
+      }
     });
-  } else if (editingStory.value.panels) {
+  } else if (editingStory.value.panels && Array.isArray(editingStory.value.panels)) {
     editingStory.value.panels.splice(index, 1);
   }
 };
@@ -517,7 +631,9 @@ const deleteAct = (index) => {
 const regenerateAct = async (index) => {
   if (!editingStory.value || regeneratingAct.value !== -1) return;
   
-  const acts = getEditingActs();
+  const acts = getEditingActs() || [];
+  if (!Array.isArray(acts) || acts.length === 0) return;
+  
   const act = acts[index];
   if (!act) return;
   
@@ -527,27 +643,27 @@ const regenerateAct = async (index) => {
     const response = await $fetch("/api/regenerate-act", {
       method: "POST",
       body: {
+        actId: act.id, // Pass the act ID for database updates
         act: {
           actNumber: act.actNumber || index + 1,
-          title: act.title || `Act ${index + 1}`,
           text: act.text || '',
           sceneDescription: act.sceneDescription || act.description || ''
         },
         theme: currentStory.value?.theme || selectedTheme.value,
         storyContext: currentStory.value?.metadata?.originalInput || '',
-        workflowId: currentDraftId.value,
+        storyId: currentStoryId.value,
         actIndex: index
       },
     });
 
     if (response.success && response.imageData) {
       // Update the act with new image
-      if (editingStory.value.acts) {
+      if (editingStory.value.acts && Array.isArray(editingStory.value.acts) && editingStory.value.acts[index]) {
         editingStory.value.acts[index].imageData = response.imageData;
         if (response.imageUrl) {
           editingStory.value.acts[index].imageUrl = response.imageUrl;
         }
-      } else if (editingStory.value.panels) {
+      } else if (editingStory.value.panels && Array.isArray(editingStory.value.panels) && editingStory.value.panels[index]) {
         editingStory.value.panels[index].imageData = response.imageData;
         if (response.imageUrl) {
           editingStory.value.panels[index].imageUrl = response.imageUrl;
@@ -570,18 +686,41 @@ const regenerateAct = async (index) => {
 
 // Watch for input changes to auto-save drafts
 watch([userInput, selectedTheme], async () => {
-  if (userInput.value.trim().length > 10 && selectedTheme.value) {
-    if (currentDraftId.value) {
-      await updateDraft(currentDraftId.value, {
+  if (userInput.value && userInput.value.trim().length > 10 && selectedTheme.value) {
+    if (currentStoryId.value) {
+      await updateDraft(currentStoryId.value, {
         user_input: userInput.value,
         theme: selectedTheme.value
       })
     } else {
       const title = generateTitle(userInput.value)
-      currentDraftId.value = await saveDraft(title, selectedTheme.value, userInput.value)
+      currentStoryId.value = await saveDraft(title, selectedTheme.value, userInput.value)
     }
   }
 }, { debounce: 1000 })
+
+// Handle image loading errors
+const handleImageError = (event) => {
+  try {
+    const target = event.target
+    if (target) {
+      target.style.display = 'none'
+      const parent = target.parentElement
+      if (parent) {
+        parent.innerHTML = `
+          <div class="w-full h-64 bg-muted flex items-center justify-center">
+            <div class="text-center text-muted-foreground">
+              <div class="text-4xl mb-2">🖼️</div>
+              <p class="text-sm">Image failed to load</p>
+            </div>
+          </div>
+        `
+      }
+    }
+  } catch (error) {
+    console.warn('Error handling image error:', error)
+  }
+}
 
 useHead({
   title: "Story Canvas - Transform Emotions into Visual Stories",

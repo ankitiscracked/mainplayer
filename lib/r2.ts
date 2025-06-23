@@ -38,7 +38,6 @@ export const uploadImageToR2 = async (
   }
 }
 
-export const generateUniqueFileName = (workflowId: string, actIndex: number): string => {
-  const timestamp = Date.now()
-  return `workflows/${workflowId}/act-${actIndex}-${timestamp}.png`
+export const generateUniqueFileName = (storyId: string, actIndex: number): string => {
+  return `stories/${storyId}/act_${actIndex}.png`
 }

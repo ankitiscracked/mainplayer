@@ -86,7 +86,7 @@ import { Card } from '@/components/ui/card'
 import { Plus, Loader2, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
-const { getDrafts, deleteDraft: deleteDraftFromDb } = useWorkflows()
+const { getDrafts, deleteDraft: deleteDraftFromDb } = useStories()
 
 const drafts = ref([])
 const loading = ref(true)

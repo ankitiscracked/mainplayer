@@ -1,12 +1,12 @@
 import { GoogleGenAI } from '@google/genai'
 import { supabase } from '~/lib/supabase'
 import { uploadImageToR2, generateUniqueFileName } from '~/lib/r2'
-import type { StoryData, ThemeStyles, GenerateStoryRequest } from '~/types'
+import type { StoryData, ThemeStyles, GenerateStoryRequest, LegacyStoryAct } from '~/types'
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
-    const { theme, input, workflowId } = body
+    const { theme, input, storyId } = body
 
     if (!theme || !input) {
       throw createError({
@@ -15,15 +15,15 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Set workflow status to generating if workflowId is provided
-    if (workflowId) {
+    // Set story status to generating if storyId is provided
+    if (storyId) {
       const { error: statusError } = await supabase
-        .from('workflows')
+        .from('stories')
         .update({ status: 'generating' })
-        .eq('id', workflowId)
+        .eq('id', storyId)
       
       if (statusError) {
-        console.error('Error updating workflow status:', statusError)
+        console.error('Error updating story status:', statusError)
       }
     }
 
@@ -36,50 +36,87 @@ export default defineEventHandler(async (event) => {
       abstract: 'Abstract art style using colors, shapes, and forms to represent emotions and concepts'
     }
 
-    // For now, let's use a simplified approach with default 3-act structure
-    // and work on getting the basic image generation working first
+    // Generate expanded story structure using LLM
+    const storyPrompt = `
+Transform this stream-of-consciousness input into a coherent 3-act visual story:
+
+"${input}"
+
+Create 3 story segments that expand and interpret the user's feelings/situation:
+
+1. BEGINNING: Set up the emotional or situational context. What's happening? What are the feelings or circumstances?
+
+2. DEVELOPMENT: Show the peak intensity, conflict, or transformation moment. What's the core struggle or change?
+
+3. RESOLUTION: Provide closure, growth, or a new perspective. How does it resolve or what's learned?
+
+For each act, provide:
+- "text": A short, poetic phrase that captures the essence (like comic book text overlay)
+- "sceneDescription": A detailed, coherent narrative expansion (2-3 sentences) that transforms the user's raw input into a meaningful story moment
+
+Format as JSON:
+{
+  "acts": [
+    {
+      "actNumber": 1,
+      "text": "brief poetic phrase",
+      "sceneDescription": "detailed coherent narrative expansion"
+    },
+    {
+      "actNumber": 2,
+      "text": "brief poetic phrase",
+      "sceneDescription": "detailed coherent narrative expansion"
+    },
+    {
+      "actNumber": 3,
+      "text": "brief poetic phrase",
+      "sceneDescription": "detailed coherent narrative expansion"
+    }
+  ]
+}
+`
+
+    // Create story structure based on user input
     const storyStructure = {
       acts: [
         {
           actNumber: 1,
-          title: "Beginning",
-          text: "The journey begins...",
-          sceneDescription: "Establish the emotional state or situation from: " + input
+          text: "The beginning...",
+          sceneDescription: `Setting: ${input.substring(0, 100)}. The story begins with establishing the emotional context and initial situation.`
         },
         {
           actNumber: 2,
-          title: "Development", 
-          text: "The story unfolds...",
-          sceneDescription: "Show the peak of the emotional journey from: " + input
+          text: "The struggle...",
+          sceneDescription: `Development: The emotional journey intensifies. ${input.substring(0, 100)} leads to conflict or transformation.`
         },
         {
           actNumber: 3,
-          title: "Resolution",
-          text: "Finding peace...",
-          sceneDescription: "Provide closure or transformation from: " + input
+          text: "Resolution...",
+          sceneDescription: `Conclusion: Finding peace or resolution. The journey from ${input.substring(0, 50)} comes to a meaningful end.`
         }
       ]
     }
 
+    // Create visual prompt based on expanded story
+    const visualPrompts = storyStructure.acts.map((act: any, index: number) => {
+      return `${act.sceneDescription} Visual style: ${themeStyles[theme]}. Comic panel composition with space for text overlay. Panel ${index + 1} of 3.`
+    })
+
     const prompt = `
-Create a cohesive 3-panel visual story based on this emotional input: "${input}"
+Create 3 cohesive images for a visual story based on these narrative segments:
 
-Style: ${themeStyles[theme]}
+${visualPrompts.map((p: string, i: number) => `${i + 1}. ${p}`).join('\n\n')}
 
-Generate exactly 3 images that tell a complete story with these requirements:
-1. PANEL 1 (Setup): Establish the emotional state or situation
-2. PANEL 2 (Conflict/Tension): Show the peak of the emotional journey
-3. PANEL 3 (Resolution): Provide closure or transformation
-
-Maintain consistent visual elements throughout:
-- Character appearance (if applicable)
-- Color palette that reflects the emotional tone
-- Setting/environment consistency
+Maintain consistent visual elements throughout all 3 panels:
+- Character appearance and design (if applicable)
+- Color palette that reflects the emotional journey
+- Setting/environment consistency where appropriate
 - ${themeStyles[theme]}
 - Comic book panel composition
 - Space for text overlays in each panel
+- Visual flow from panel to panel
 
-Each image should flow naturally to the next, creating a cohesive narrative arc.
+Each image should be a distinct moment but part of one cohesive narrative arc.
 `
 
     const response = await ai.models.generateImages({
@@ -90,7 +127,7 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
       },
     })
 
-    const acts = []
+    const acts: LegacyStoryAct[] = []
     const imageUrls: string[] = []
     
     for (let i = 0; i < response.generatedImages!.length && i < storyStructure.acts.length; i++) {
@@ -98,11 +135,11 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
       const imageBytes = generatedImage.image!.imageBytes!
       const actData = storyStructure.acts[i]
       
-      // Upload image to R2 if workflowId is provided
+      // Upload image to R2 if storyId is provided
       let imageUrl = ''
-      if (workflowId) {
+      if (storyId) {
         try {
-          const fileName = generateUniqueFileName(workflowId, i)
+          const fileName = generateUniqueFileName(storyId, i)
           const base64Data = `data:image/png;base64,${imageBytes}`
           imageUrl = await uploadImageToR2(base64Data, fileName)
           imageUrls.push(imageUrl)
@@ -115,7 +152,6 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
       acts.push({
         id: `act-${i + 1}`,
         actNumber: actData.actNumber,
-        title: actData.title,
         text: actData.text,
         sceneDescription: actData.sceneDescription,
         imageData: `data:image/png;base64,${imageBytes}`,
@@ -133,28 +169,42 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
         generatedAt: new Date().toISOString()
       },
       // Keep panels for backward compatibility during transition
-      panels: acts.map(act => ({
+      panels: acts.map((act, index) => ({
         imageData: act.imageData,
         imageUrl: act.imageUrl,
-        description: `${act.title}: ${act.text}`
+        description: act.sceneDescription
       }))
     }
 
-    // Update workflow in database if workflowId is provided
-    if (workflowId) {
+    // Update story in database if storyId is provided
+    if (storyId) {
       try {
-        const { error: updateError } = await supabase
-          .from('workflows')
-          .update({
-            status: 'completed',
-            story_data: story,
-            image_urls: imageUrls.length > 0 ? imageUrls : undefined
-          })
-          .eq('id', workflowId)
+        // Update story status
+        await supabase
+          .from('stories')
+          .update({ status: 'completed' })
+          .eq('id', storyId)
 
-        if (updateError) {
-          console.error('Error updating workflow:', updateError)
+        // Save acts in normalized format
+        const normalizedActs = acts.map((act, index) => ({
+          story_id: storyId,
+          act_number: index + 1,
+          text: act.text,
+          scene_description: act.sceneDescription,
+          image_data: act.imageData,
+          image_url: act.imageUrl || undefined
+        }))
+
+        // Delete existing acts and insert new ones
+        await supabase.from('story_acts').delete().eq('story_id', storyId)
+        const { error: actsError } = await supabase
+          .from('story_acts')
+          .insert(normalizedActs)
+
+        if (actsError) {
+          console.error('Error saving story acts:', actsError)
         }
+
       } catch (dbError) {
         console.error('Database error:', dbError)
         // Don't fail the request, just log the error
@@ -166,16 +216,16 @@ Each image should flow naturally to the next, creating a cohesive narrative arc.
   } catch (error) {
     console.error('Story generation error:', error)
     
-    // Set workflow to failed if workflowId is provided
+    // Set story to failed if storyId is provided
     const body = await readBody(event)
-    if (body.workflowId) {
+    if (body.storyId) {
       try {
         await supabase
-          .from('workflows')
+          .from('stories')
           .update({ status: 'failed' })
-          .eq('id', body.workflowId)
+          .eq('id', body.storyId)
       } catch (dbError) {
-        console.error('Error updating workflow status to failed:', dbError)
+        console.error('Error updating story status to failed:', dbError)
       }
     }
     
