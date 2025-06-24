@@ -4,8 +4,8 @@
     <div class="bg-card border-b border-border p-6">
       <div class="flex justify-between items-center">
         <div>
-          <h1 class="text-2xl font-bold text-foreground">Draft Stories</h1>
-          <p class="text-muted-foreground">Resume your unfinished stories</p>
+          <h1 class="text-2xl font-bold text-foreground">All Stories</h1>
+          <p class="text-muted-foreground">View and manage your stories</p>
         </div>
         <Button variant="outline" @click="navigateTo('/')">
           <Plus class="mr-2 h-4 w-4" />
@@ -20,10 +20,10 @@
         <Loader2 class="h-8 w-8 animate-spin" />
       </div>
       
-      <div v-else-if="drafts.length === 0" class="text-center py-16">
-        <div class="text-6xl mb-4">📝</div>
-        <h3 class="text-xl font-medium mb-2 text-foreground">No drafts yet</h3>
-        <p class="text-muted-foreground mb-6">Start creating your first story to see drafts here</p>
+      <div v-else-if="stories.length === 0" class="text-center py-16">
+        <div class="text-6xl mb-4">📚</div>
+        <h3 class="text-xl font-medium mb-2 text-foreground">No stories yet</h3>
+        <p class="text-muted-foreground mb-6">Start creating your first story to see it here</p>
         <Button @click="navigateTo('/')">
           Create Your First Story
         </Button>
@@ -31,45 +31,45 @@
       
       <div v-else class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card 
-          v-for="draft in drafts" 
-          :key="draft.id"
+          v-for="story in stories" 
+          :key="story.id"
           class="cursor-pointer hover:shadow-md transition-shadow duration-200"
-          @click="openDraft(draft)"
+          @click="openStory(story)"
         >
           <div class="p-4">
             <div class="flex justify-between items-start mb-3">
               <div class="flex-1">
                 <h3 class="font-semibold text-foreground mb-1 line-clamp-2">
-                  {{ draft.title }}
+                  {{ story.title }}
                 </h3>
                 <p class="text-sm text-muted-foreground">
-                  {{ draft.theme }} theme
+                  {{ story.theme }} theme
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 class="text-red-500 hover:text-red-700 -mr-2"
-                @click.stop="deleteDraft(draft)"
+                @click.stop="deleteStory(story)"
               >
                 <Trash2 class="h-4 w-4" />
               </Button>
             </div>
             
             <p class="text-sm text-muted-foreground mb-4 line-clamp-3">
-              {{ draft.user_input }}
+              {{ story.user_input }}
             </p>
             
             <div class="flex justify-between items-center text-xs text-muted-foreground">
-              <span>{{ formatDate(draft.updated_at || draft.created_at) }}</span>
+              <span>{{ formatDate(story.updated_at || story.created_at) }}</span>
               <div class="flex items-center">
                 <div 
                   :class="[
                     'w-2 h-2 rounded-full mr-2',
-                    getStatusColor(draft.status)
+                    getStatusColor(story.status)
                   ]"
                 />
-                {{ getStatusText(draft.status) }}
+                {{ getStatusText(story.status) }}
               </div>
             </div>
           </div>
@@ -86,37 +86,41 @@ import { Card } from '@/components/ui/card'
 import { Plus, Loader2, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
-const { getDrafts, deleteDraft: deleteDraftFromDb } = useStories()
+const { getAllStories, deleteStory: deleteStoryFromDb } = useStories()
 
-const drafts = ref([])
+const stories = ref([])
 const loading = ref(true)
 
-const loadDrafts = async () => {
+const loadStories = async () => {
   loading.value = true
   try {
-    drafts.value = await getDrafts()
+    stories.value = await getAllStories()
   } catch (error) {
-    console.error('Error loading drafts:', error)
-    toast.error('Failed to load drafts')
+    console.error('Error loading stories:', error)
+    toast.error('Failed to load stories')
   } finally {
     loading.value = false
   }
 }
 
-const openDraft = (draft) => {
-  navigateTo(`/?draft=${draft.id}`)
+const openStory = (story) => {
+  if (story.status === 'completed') {
+    navigateTo(`/story/${story.id}`)
+  } else {
+    navigateTo(`/?draft=${story.id}`)
+  }
 }
 
-const deleteDraft = async (draft) => {
-  if (!confirm('Are you sure you want to delete this draft?')) return
+const deleteStory = async (story) => {
+  if (!confirm('Are you sure you want to delete this story?')) return
   
   try {
-    await deleteDraftFromDb(draft.id)
-    drafts.value = drafts.value.filter(d => d.id !== draft.id)
-    toast.success('Draft deleted successfully')
+    await deleteStoryFromDb(story.id)
+    stories.value = stories.value.filter(s => s.id !== story.id)
+    toast.success('Story deleted successfully')
   } catch (error) {
-    console.error('Error deleting draft:', error)
-    toast.error('Failed to delete draft')
+    console.error('Error deleting story:', error)
+    toast.error('Failed to delete story')
   }
 }
 
@@ -151,10 +155,10 @@ const formatDate = (date) => {
   return new Date(date).toLocaleDateString()
 }
 
-onMounted(loadDrafts)
+onMounted(loadStories)
 
 useHead({
-  title: "Drafts - Story Canvas",
+  title: "Stories - Story Canvas",
 })
 </script>
 

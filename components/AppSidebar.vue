@@ -26,10 +26,10 @@
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton @click="navigateTo('/drafts')">
+            <SidebarMenuButton @click="navigateTo('/stories')">
               <FileText class="size-4" />
-              <span>Drafts</span>
-              <SidebarMenuBadge v-if="draftCount > 0">{{ draftCount }}</SidebarMenuBadge>
+              <span>Stories</span>
+              <SidebarMenuBadge v-if="storyCount > 0">{{ storyCount }}</SidebarMenuBadge>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -53,21 +53,21 @@ import {
 } from '@/components/ui/sidebar'
 import { Home, FileText } from 'lucide-vue-next'
 
-const { getDrafts } = useStories()
-const draftCount = ref(0)
+const { getAllStories } = useStories()
+const storyCount = ref(0)
 
-const updateDraftCount = async () => {
-  const drafts = await getDrafts()
-  draftCount.value = drafts.length
+const updateStoryCount = async () => {
+  const stories = await getAllStories()
+  storyCount.value = stories.length
 }
 
-onMounted(updateDraftCount)
+onMounted(updateStoryCount)
 
-// Watch for draft changes
-const refreshDrafts = () => {
-  updateDraftCount()
+// Watch for story changes
+const refreshStories = () => {
+  updateStoryCount()
 }
 
 // Expose refresh method for other components
-defineExpose({ refreshDrafts })
+defineExpose({ refreshStories })
 </script>

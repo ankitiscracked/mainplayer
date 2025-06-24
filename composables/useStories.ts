@@ -69,6 +69,16 @@ export const useStories = () => {
     return data || []
   }
 
+  const getAllStories = async (): Promise<StoryRecord[]> => {
+    const { data, error } = await $supabase
+      .from('stories')
+      .select('*')
+      .order('updated_at', { ascending: false })
+
+    if (error) throw error
+    return data || []
+  }
+
   const getStory = async (id: string): Promise<StoryRecord | null> => {
     const { data, error } = await $supabase
       .from('stories')
@@ -200,6 +210,7 @@ export const useStories = () => {
     completeDraft, // backward compatibility
     setFailed,
     getDrafts,
+    getAllStories,
     getStory,
     getStoryWithActs,
     saveStoryActs,

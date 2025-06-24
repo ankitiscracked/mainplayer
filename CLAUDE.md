@@ -4,6 +4,7 @@
 - Skip starting the dev server after finishing implementations
 - Only check for compile errors using TypeScript when needed
 - Use `bun` for package management instead of npm
+- Do NOT run TypeScript compilation checks after code changes unless explicitly requested
 
 ## Project Structure
 - Uses Nuxt 3 with Vue 3

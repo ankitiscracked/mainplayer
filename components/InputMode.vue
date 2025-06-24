@@ -1,0 +1,45 @@
+<template>
+  <div class="flex items-center justify-center h-full">
+    <div class="text-center text-muted-foreground max-w-2xl">
+      <div class="text-6xl mb-4">🎨</div>
+      <h3 class="text-xl font-medium mb-2 text-foreground">
+        Ready to Create Your Story
+      </h3>
+      <p class="mb-8">Choose a theme and describe your story to get started</p>
+      
+      <!-- Theme Selector in Main Area -->
+      <div class="mb-8">
+        <h4 class="text-lg font-semibold mb-4 text-foreground">Choose Your Theme</h4>
+        <ThemeSelector
+          :selected-theme="selectedTheme"
+          @select="$emit('theme-selected', $event)"
+        />
+        <div
+          v-if="selectedTheme"
+          class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg inline-block"
+        >
+          <div class="flex items-center text-green-700">
+            <CheckCircle class="w-4 h-4 mr-2" />
+            <span class="text-sm font-medium"
+              >{{ selectedTheme }} theme selected</span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { CheckCircle } from "lucide-vue-next";
+import ThemeSelector from "@/components/ThemeSelector.vue";
+
+defineProps({
+  selectedTheme: {
+    type: String,
+    default: ""
+  }
+});
+
+defineEmits(['theme-selected']);
+</script>
