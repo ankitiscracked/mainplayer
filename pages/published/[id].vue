@@ -1,0 +1,95 @@
+<template>
+  <div class="flex flex-col min-h-screen">
+    <!-- Header -->
+    <div class="bg-card border-b border-border p-4">
+      <div class="max-w-4xl mx-auto flex justify-between items-center">
+        <div class="flex items-center space-x-4">
+          <Button variant="ghost" @click="navigateTo('/')">
+            <ArrowLeft class="mr-2 h-4 w-4" />
+            Back to Home
+          </Button>
+          <div v-if="!loading && storyData">
+            <h1 class="text-xl font-bold text-foreground">
+              {{ storyData.title }}
+            </h1>
+            <p class="text-sm text-muted-foreground">{{ storyData.theme }} theme</p>
+          </div>
+        </div>
+        <div class="text-sm text-muted-foreground">
+          Public Story
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 bg-muted/30 p-6">
+      <div class="max-w-4xl mx-auto">
+        <!-- Loading State -->
+        <div v-if="loading" class="flex items-center justify-center h-96">
+          <div class="text-center text-muted-foreground">
+            <Loader2 class="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p>Loading story...</p>
+          </div>
+        </div>
+
+        <!-- Error State -->
+        <div v-else-if="error" class="flex items-center justify-center h-96">
+          <div class="text-center text-muted-foreground">
+            <div class="text-4xl mb-4">⚠️</div>
+            <p>Story not found or not available.</p>
+            <Button variant="outline" @click="navigateTo('/')" class="mt-4">
+              Back to Home
+            </Button>
+          </div>
+        </div>
+
+        <!-- Story Display -->
+        <StoryDisplay
+          v-else-if="storyData"
+          :story-with-acts="storyData"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { useQuery } from "@tanstack/vue-query";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Loader2 } from "lucide-vue-next";
+import StoryDisplay from "@/components/StoryDisplay.vue";
+import type { StoryWithActs } from "~/types";
+
+// Use public layout to avoid sidebar
+definePageMeta({
+  layout: 'public'
+});
+
+const route = useRoute();
+const nanoId = computed(() => route.params.id as string);
+
+const {
+  data: storyData,
+  isLoading: loading,
+  error,
+} = useQuery({
+  queryKey: ["published-story", nanoId],
+  queryFn: async (): Promise<StoryWithActs> => {
+    const response = await $fetch(`/api/published-story/${nanoId.value}`);
+    
+    if (!response.success || !response.data) {
+      throw new Error("Story not found");
+    }
+
+    return response.data;
+  },
+  enabled: computed(() => !!nanoId.value),
+});
+
+useHead(() => ({
+  title: storyData.value
+    ? `${storyData.value.title} - Shared Story`
+    : "Shared Story",
+}));
+</script>

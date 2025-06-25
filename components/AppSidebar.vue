@@ -49,7 +49,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
 import {
   Sidebar,
   SidebarContent,
@@ -66,13 +67,15 @@ import { Home, FileText, LogOut } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
 const { getAllStories } = useStories()
-const { signOut } = useAuth()
-const storyCount = ref(0)
+const { signOut, user } = useAuth()
 
-const updateStoryCount = async () => {
-  const stories = await getAllStories()
-  storyCount.value = stories.length
-}
+const { data: stories } = useQuery({
+  queryKey: ['stories'],
+  queryFn: getAllStories,
+  enabled: computed(() => !!user.value),
+})
+
+const storyCount = computed(() => stories.value?.length || 0)
 
 const handleSignOut = async () => {
   try {
@@ -86,11 +89,9 @@ const handleSignOut = async () => {
   }
 }
 
-onMounted(updateStoryCount)
-
-// Watch for story changes
+// Expose refresh method for other components
 const refreshStories = () => {
-  updateStoryCount()
+  // Vue Query will handle refetching when needed
 }
 
 // Expose refresh method for other components

@@ -20,6 +20,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.522.0",
+    "nanoid": "^5.1.5",
     "nuxt": "^3.17.4",
     "openai": "^5.7.0",
     "reka-ui": "^2.3.1",

@@ -24,6 +24,14 @@
             Edit Story
           </Button>
           <Button
+            v-if="appMode === 'viewing' && storyData.status === 'completed'"
+            @click="publishStory"
+            variant="default"
+            :disabled="publishingStory"
+          >
+            {{ storyData.published ? 'Published' : 'Publish Story' }}
+          </Button>
+          <Button
             v-if="appMode === 'editing'"
             @click="saveEdits"
             variant="default"
@@ -105,6 +113,7 @@ import { ArrowLeft, Loader2 } from "lucide-vue-next";
 import StoryDisplay from "@/components/StoryDisplay.vue";
 import EditPanel from "@/components/EditPanel.vue";
 import { toast } from "vue-sonner";
+import { nanoid } from "nanoid";
 import type { StoryAct, StoryWithActs } from "~/types";
 
 definePageMeta({
@@ -113,6 +122,7 @@ definePageMeta({
 
 const route = useRoute();
 const { getStoryWithActs, saveStoryActs } = useStories();
+const { user } = useAuth();
 
 const storyId = computed(() => route.params.id as string);
 
@@ -121,6 +131,7 @@ const appMode = ref<"viewing" | "editing">("viewing");
 const currentStory = ref<StoryWithActs | null>(null);
 const editingStory = ref<StoryWithActs | null>(null);
 const regeneratingAct = ref(-1);
+const publishingStory = ref(false);
 
 const {
   data: storyData,
@@ -137,7 +148,7 @@ const {
 
     return result;
   },
-  enabled: computed(() => !!storyId.value),
+  enabled: computed(() => !!storyId.value && !!user.value),
 });
 
 const startEditing = () => {
@@ -345,6 +356,38 @@ const getStatusText = (status) => {
       return "Failed";
     default:
       return "Draft";
+  }
+};
+
+const publishStory = async () => {
+  if (!storyData.value || publishingStory.value) return;
+  
+  publishingStory.value = true;
+  
+  try {
+    const publicId = nanoid(12);
+    
+    const response = await $fetch("/api/publish-story", {
+      method: "POST",
+      body: {
+        storyId: storyId.value,
+        nanoId: publicId,
+      },
+    });
+
+    if (response.success) {
+      storyData.value.published = true;
+      storyData.value.nano_id = publicId;
+      
+      toast.success("Story Published!", {
+        description: `Your story is now public. Share the link: ${window.location.origin}/published/${publicId}`,
+      });
+    }
+  } catch (error) {
+    console.error("Error publishing story:", error);
+    toast.error("Failed to publish story");
+  } finally {
+    publishingStory.value = false;
   }
 };
 

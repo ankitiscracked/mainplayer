@@ -65,10 +65,6 @@ export const useStories = () => {
   }
 
   const getDrafts = async (): Promise<StoryRecord[]> => {
-    if (!user.value?.id) {
-      throw new Error('User must be authenticated to access stories')
-    }
-
     const { data, error } = await $supabase
       .from('stories')
       .select('*')
@@ -80,10 +76,6 @@ export const useStories = () => {
   }
 
   const getAllStories = async (): Promise<StoryRecord[]> => {
-    if (!user.value?.id) {
-      throw new Error('User must be authenticated to access stories')
-    }
-
     const { data, error } = await $supabase
       .from('stories')
       .select('*')
@@ -94,10 +86,6 @@ export const useStories = () => {
   }
 
   const getStory = async (id: string): Promise<StoryRecord | null> => {
-    if (!user.value?.id) {
-      throw new Error('User must be authenticated to access stories')
-    }
-
     const { data, error } = await $supabase
       .from('stories')
       .select('*')
@@ -112,10 +100,6 @@ export const useStories = () => {
   }
 
   const getStoryWithActs = async (id: string): Promise<StoryWithActs | null> => {
-    if (!user.value?.id) {
-      throw new Error('User must be authenticated to access stories')
-    }
-
     const [storyResult, actsResult] = await Promise.all([
       $supabase.from('stories').select('*').eq('id', id).single(),
       $supabase.from('story_acts').select('*').eq('story_id', id).order('act_number')
