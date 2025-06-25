@@ -1,77 +1,165 @@
-import { GoogleGenAI } from '@google/genai'
-import type { GenerateStoryRequest } from '~/types'
-import { createStoryStructure, createVisualPrompts } from '~/server/utils/story-generation'
-import { processGeneratedImages } from '~/server/utils/image-processing'
-import { updateStoryStatus, saveStoryActs, createStoryWithoutActs } from '~/server/utils/database-operations'
-import { buildStoryData } from '~/server/utils/story-builder'
+import { GoogleGenAI } from "@google/genai";
+import {
+  createStoryWithoutActs,
+  saveStoryActs,
+  updateStoryStatus,
+} from "~/server/utils/database-operations";
+import { generateImagesWithGemini } from "~/server/utils/gemini-image-generation";
+import { processOpenAIGeneratedImages } from "~/server/utils/image-processing";
+import {
+  createIndividualVisualPrompts,
+  generateImagesWithOpenAI,
+} from "~/server/utils/openai-image-generation";
+import {
+  createIndividualVisualPromptsForGemini,
+  createStoryPrompt,
+  createStorySchema,
+  generateTitle,
+} from "~/server/utils/story-generation";
+import { StoryAct, StoryRecord, StoryStructure, StoryWithActs } from "~/types";
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { theme, input, storyId } = body
-  let currentStoryId = storyId
+  const body = await readBody(event);
+  const { theme, input, storyId, model = "gemini" } = body;
+  let currentStoryId = storyId;
 
   try {
     if (!theme || !input) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Theme and input are required'
-      })
+        statusMessage: "Theme and input are required",
+      });
     }
 
     // Set story status to generating if storyId is provided
     if (storyId) {
-      await updateStoryStatus(storyId, 'generating')
+      await updateStoryStatus(storyId, "generating");
     }
 
-    const config = useRuntimeConfig()
-    const ai = new GoogleGenAI({ apiKey: config.geminiApiKey })
+    let storyStructure: StoryStructure = await getStoryStructure(input, theme);
+    let acts: StoryAct[] = [];
 
-    // Create story structure and visual prompts
-    const storyStructure = createStoryStructure(input)
-    const prompt = createVisualPrompts(storyStructure, theme)
+    if (model === "openai") {
+      // Create individual visual prompts for OpenAI
+      const visualPrompts = createIndividualVisualPrompts(
+        storyStructure,
+        theme
+      );
 
-    // Generate images
-    const response = await ai.models.generateImages({
-      model: 'imagen-3.0-generate-002',
-      prompt: prompt,
-      config: {
-        numberOfImages: 3,
-      },
-    })
+      // Generate images using OpenAI
+      const base64Images = await generateImagesWithOpenAI(visualPrompts, theme);
 
-    // If no storyId provided, create story first to get an ID for R2 uploads
-    if (!currentStoryId) {
-      const story = buildStoryData(input, theme, []) // Empty acts initially
-      currentStoryId = await createStoryWithoutActs(story, theme, input)
+      // If no storyId provided, create story first to get an ID for R2 uploads
+      if (!currentStoryId) {
+        const story = {
+          title: generateTitle(input),
+          theme: theme,
+          user_input: input,
+          status: "completed",
+        } as StoryRecord;
+        currentStoryId = await createStoryWithoutActs(story);
+      }
+
+      // Process generated images and upload to R2 (now we have a storyId)
+      const processedImages = await processOpenAIGeneratedImages(
+        base64Images,
+        storyStructure,
+        currentStoryId
+      );
+      acts = processedImages.acts;
+    } else if (model === "gemini") {
+      // Use Gemini for image generation
+      const visualPrompts = createIndividualVisualPromptsForGemini(
+        storyStructure,
+        theme
+      );
+
+      // Generate images using Gemini
+      const base64Images = await generateImagesWithGemini(visualPrompts, theme);
+
+      // If no storyId provided, create story first to get an ID for R2 uploads
+      if (!currentStoryId) {
+        const story = {
+          title: generateTitle(input),
+          theme: theme,
+          user_input: input,
+          status: "completed",
+        } as StoryRecord;
+        currentStoryId = await createStoryWithoutActs(story);
+      }
+
+      // Process generated images and upload to R2 (now we have a storyId)
+      const processedImages = await processOpenAIGeneratedImages(
+        base64Images,
+        storyStructure,
+        currentStoryId
+      );
+      acts = processedImages.acts;
+    } else {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Invalid model",
+      });
     }
-
-    // Process generated images and upload to R2 (now we have a storyId)
-    const { acts } = await processGeneratedImages(
-      response.generatedImages!,
-      storyStructure,
-      currentStoryId
-    )
 
     // Build story data structure
-    const story = buildStoryData(input, theme, acts)
+    const story = {
+      title: generateTitle(input),
+      theme: theme,
+      user_input: input,
+      status: "completed",
+    } as StoryRecord;
 
     // Update story with acts and set to completed
-    await updateStoryStatus(currentStoryId, 'completed')
-    await saveStoryActs(currentStoryId, acts)
+    await updateStoryStatus(currentStoryId, "completed");
+    await saveStoryActs(currentStoryId, acts);
 
-    return story
-
+    return {
+      story: story,
+      acts: acts,
+    } as StoryWithActs;
   } catch (error) {
-    console.error('Story generation error:', error)
-    
+    console.error("Story generation error:", error);
+
     // Set story to failed if we have a storyId (either provided or created)
     if (currentStoryId) {
-      await updateStoryStatus(currentStoryId, 'failed')
+      await updateStoryStatus(currentStoryId, "failed");
     }
-    
+
     throw createError({
       statusCode: 500,
-      statusMessage: 'Failed to generate story'
-    })
+      statusMessage: "Failed to generate story",
+    });
   }
-})
+});
+async function getStoryStructure(input: string, theme: string) {
+  const config = useRuntimeConfig();
+  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+
+  // Generate story structure using Gemini structured output
+  const storyPrompt = createStoryPrompt(input, theme);
+  const storySchema = createStorySchema();
+
+  const storyResponse = await ai.models.generateContent({
+    model: "gemini-1.5-flash",
+    contents: storyPrompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: storySchema,
+    },
+  });
+
+  // Parse the structured output
+  const storyText = storyResponse.text;
+  let storyStructure: StoryStructure;
+  try {
+    storyStructure = JSON.parse(storyText!);
+  } catch (error) {
+    console.error("Failed to parse story structure:", storyText);
+    throw createError({
+      statusCode: 500,
+      statusMessage: "Failed to generate story structure",
+    });
+  }
+  return storyStructure;
+}

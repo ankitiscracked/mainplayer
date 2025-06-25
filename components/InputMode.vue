@@ -26,6 +26,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Visual Customization -->
+      <div class="mb-8 max-w-3xl mx-auto">
+        <VisualCustomization @update:visualStyles="handleVisualStylesUpdate" />
+      </div>
     </div>
   </div>
 </template>
@@ -33,6 +38,7 @@
 <script setup>
 import { CheckCircle } from "lucide-vue-next";
 import ThemeSelector from "@/components/ThemeSelector.vue";
+import VisualCustomization from "@/components/VisualCustomization.vue";
 
 defineProps({
   selectedTheme: {
@@ -41,5 +47,9 @@ defineProps({
   }
 });
 
-defineEmits(['theme-selected']);
+const emit = defineEmits(['theme-selected', 'visual-styles-updated']);
+
+const handleVisualStylesUpdate = (styles) => {
+  emit('visual-styles-updated', styles);
+};
 </script>

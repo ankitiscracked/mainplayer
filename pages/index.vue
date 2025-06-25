@@ -35,7 +35,7 @@
       <!-- Story Display Area -->
       <div
         :class="`flex-1 bg-muted/30 p-6 overflow-y-auto ${
-          appMode === 'editing' ? 'pr-0 pb-6' : 'pb-32'
+          appMode === 'editing' ? 'pr-0 pb-6' : 'pb-40'
         }`"
       >
         <!-- Input Mode -->
@@ -43,15 +43,13 @@
           v-if="!currentStory"
           :selected-theme="selectedTheme"
           @theme-selected="selectedTheme = $event"
+          @visual-styles-updated="visualStyles = $event"
         />
 
         <!-- Story Display -->
         <StoryDisplay
           v-else-if="currentStory"
-          :story="displayStory"
-          :show-save-button="appMode === 'viewing'"
-          :saving="saving"
-          @save="saveStory"
+          :story-with-acts="currentStory"
         />
 
         <!-- Fallback for edge cases -->
@@ -73,26 +71,21 @@
         @update-act-field="updateActField"
         @add-new-act="addNewAct"
       />
-    </div>
 
-    <!-- Bottom Input Area -->
-    <div
-      v-if="appMode !== 'editing'"
-      class="bg-card border-t border-border p-6 transition-all duration-200"
-      :class="{ 'shadow-lg border-primary/50': isInputFocused }"
-    >
-      <div class="max-w-4xl mx-auto">
-        <div class="flex space-x-4">
+      <!-- Bottom Input Area -->
+      <div
+        class="fixed bottom-4 bg-transparent left-[var(--sidebar-width)] w-[calc(100vw-var(--sidebar-width))]"
+      >
+        <div
+          class="w-[70%] bg-white shadow-xs mx-auto border border-stone-200 rounded-md p-2"
+        >
           <div class="flex-1 relative">
             <Textarea
               v-model="userInput"
               placeholder="Describe what you're feeling or what's happening in your life right now..."
-              :rows="3"
               @focus="isInputFocused = true"
               @blur="isInputFocused = false"
-              :class="{
-                'ring-2 ring-primary border-primary': isInputFocused,
-              }"
+              class="border-none shadow-none resize-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
             <div
               v-if="userInput && userInput.length > 0"
@@ -101,15 +94,27 @@
               {{ (userInput || "").length }} characters
             </div>
           </div>
-          <Button
-            :disabled="!canGenerate"
-            size="lg"
-            @click="generateStory"
-            class="self-end"
-          >
-            <Loader2 v-if="loading" class="mr-2 h-4 w-4 animate-spin" />
-            {{ loading ? "Generating..." : "Generate Story" }}
-          </Button>
+          <div class="flex justify-end items-center gap-4">
+            <Select v-model="selectedModel">
+              <SelectTrigger class="p-2 border-none hover:bg-stone-100 text-xs">
+                <SelectValue placeholder="Model" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gemini" class="text-xs">Gemini</SelectItem>
+                <SelectItem value="openai" class="text-xs">OpenAI</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              :disabled="!canGenerate"
+              @click="generateStory"
+              variant="outline"
+              size="icon"
+              class="flex items-center rounded-lg cursor-pointer"
+            >
+              <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
+              <SendHorizonal />
+            </Button>
+          </div>
         </div>
         <div
           v-if="!selectedTheme && userInput && userInput.length > 0"
@@ -120,27 +125,31 @@
         </div>
       </div>
     </div>
-
-    <Toaster />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import EditPanel from "@/components/EditPanel.vue";
 import InputMode from "@/components/InputMode.vue";
 import StoryDisplay from "@/components/StoryDisplay.vue";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertTriangle, Loader2 } from "lucide-vue-next";
+import { AlertTriangle, Loader2, SendHorizonal } from "lucide-vue-next";
 import { computed, onMounted, ref, watch } from "vue";
 import { toast } from "vue-sonner";
+import type { StoryAct, StoryWithActs } from "~/types";
 
 const route = useRoute();
 const {
   saveDraft,
   updateDraft,
-  completeDraft,
-  getStory,
   getStoryWithActs,
   generateTitle,
   setFailed,
@@ -148,16 +157,21 @@ const {
 } = useStories();
 
 // Initialize all reactive refs with safe defaults
-const currentStory = ref(null);
+const currentStory = ref<StoryWithActs | null>(null);
 const selectedTheme = ref("");
+const selectedModel = ref("gemini");
 const userInput = ref("");
 const loading = ref(false);
-const saving = ref(false);
 const isInputFocused = ref(false);
-const appMode = ref("input"); // 'input' | 'viewing' | 'editing'
-const editingStory = ref(null);
+const appMode = ref<"input" | "viewing" | "editing">("input");
+const editingStory = ref<StoryWithActs | null>(null);
 const regeneratingAct = ref(-1);
-const currentStoryId = ref(null);
+const currentStoryId = ref<string | null>(null);
+const visualStyles = ref({
+  artMovement: null,
+  artTechnique: null,
+  styleCategory: null,
+});
 
 // Ensure reactive references are properly initialized
 watch(
@@ -172,21 +186,13 @@ const canGenerate = computed(() => {
   try {
     return (
       selectedTheme.value &&
+      selectedModel.value &&
       userInput.value &&
       userInput.value.trim().length > 10
     );
   } catch (error) {
     console.warn("Error in canGenerate computed:", error);
     return false;
-  }
-});
-
-const displayStory = computed(() => {
-  try {
-    return currentStory.value || null;
-  } catch (error) {
-    console.warn("Error in displayStory computed:", error);
-    return null;
   }
 });
 
@@ -199,58 +205,10 @@ onMounted(async () => {
 
       // Try to get story with acts (new schema)
       const storyWithActs = await getStoryWithActs(draftId);
-      if (storyWithActs) {
-        currentStoryId.value = draftId;
-        selectedTheme.value = storyWithActs.story.theme;
-        userInput.value = storyWithActs.story.user_input;
 
-        // Check if story has acts or is just a draft
-        if (
-          storyWithActs.acts &&
-          Array.isArray(storyWithActs.acts) &&
-          storyWithActs.acts.length > 0
-        ) {
-          // Convert normalized acts to legacy format for display
-          const legacyStoryData = {
-            title: storyWithActs.story.title,
-            theme: storyWithActs.story.theme,
-            acts: storyWithActs.acts.map((act) => ({
-              id: act.id || `act-${act.act_number}`,
-              actNumber: act.act_number,
-              text: act.text || "",
-              sceneDescription: act.scene_description || "",
-              imageData: act.image_data || "",
-              imageUrl: act.image_url || "",
-            })),
-            metadata: {
-              totalActs: storyWithActs.acts.length,
-              originalInput: storyWithActs.story.user_input,
-              generatedAt:
-                storyWithActs.story.created_at || new Date().toISOString(),
-            },
-            panels: [], // Legacy compatibility
-          };
-
-          currentStory.value = legacyStoryData;
-          appMode.value = "editing";
-          startEditing();
-        }
-        // If no acts, just load the draft for editing
-      } else {
-        // Fallback to old schema
-        const story = await getStory(draftId);
-        if (story) {
-          currentStoryId.value = draftId;
-          selectedTheme.value = story.theme;
-          userInput.value = story.user_input;
-          // Note: old schema compatibility would need story_data field
-          if (story.story_data) {
-            currentStory.value = story.story_data;
-            appMode.value = "editing";
-            startEditing();
-          }
-        }
-      }
+      currentStory.value = storyWithActs;
+      appMode.value = "editing";
+      startEditing();
     }
   } catch (error) {
     console.error("Error loading draft:", error);
@@ -279,6 +237,8 @@ const generateStory = async () => {
         theme: selectedTheme.value,
         input: userInput.value.trim(),
         storyId: currentStoryId.value,
+        visualStyles: visualStyles.value,
+        model: selectedModel.value,
       },
     });
 
@@ -308,30 +268,17 @@ const generateStory = async () => {
   }
 };
 
-const saveStory = async () => {
-  saving.value = true;
-  try {
-    // Story is already saved in database when generated
-    // This is just for user feedback
-    toast.success("Story Saved!", {
-      description: "Your story has been saved successfully.",
-    });
-  } catch (error) {
-    console.error("Error saving story:", error);
-    toast.error("Save Failed", {
-      description: "Please try again.",
-    });
-  } finally {
-    saving.value = false;
-  }
-};
-
 const resetStory = () => {
   currentStory.value = null;
   editingStory.value = null;
   userInput.value = "";
   appMode.value = "input";
   currentStoryId.value = null;
+  visualStyles.value = {
+    artMovement: null,
+    artTechnique: null,
+    styleCategory: null,
+  };
   // Clear query params
   navigateTo("/");
 };
@@ -343,31 +290,7 @@ const startEditing = () => {
   }
 
   try {
-    const story = JSON.parse(JSON.stringify(currentStory.value));
-
-    // Ensure story has a basic structure
-    if (!story.acts && !story.panels) {
-      story.acts = [];
-    }
-
-    // Convert panels to acts if needed (backward compatibility)
-    if (!story.acts && story.panels && Array.isArray(story.panels)) {
-      story.acts = story.panels.map((panel, index) => ({
-        id: `act-${index + 1}`,
-        actNumber: index + 1,
-        text: `Act ${index + 1}`,
-        sceneDescription: panel.description || "",
-        imageData: panel.imageData || "",
-        imageUrl: panel.imageUrl || "",
-      }));
-    }
-
-    // Ensure acts is an array
-    if (!Array.isArray(story.acts)) {
-      story.acts = [];
-    }
-
-    editingStory.value = story;
+    editingStory.value = currentStory.value;
     appMode.value = "editing";
   } catch (error) {
     console.error("Error starting edit mode:", error);
@@ -430,10 +353,10 @@ const saveEdits = async () => {
   }
 };
 
-const getEditingActs = () => {
+const getEditingActs = (): StoryAct[] => {
   try {
     if (!editingStory.value) return [];
-    const acts = editingStory.value.acts || editingStory.value.panels || [];
+    const acts = editingStory.value.acts;
     return Array.isArray(acts) ? acts : [];
   } catch (error) {
     console.warn("Error in getEditingActs:", error);
@@ -441,7 +364,7 @@ const getEditingActs = () => {
   }
 };
 
-const updateActField = (index, field, value) => {
+const updateActField = (index: number, field: string, value: string) => {
   try {
     if (!editingStory.value) return;
 
@@ -497,7 +420,7 @@ const addNewAct = () => {
   }
 };
 
-const deleteAct = (index) => {
+const deleteAct = (index: number) => {
   if (!editingStory.value) return;
 
   const acts = getEditingActs() || [];
@@ -520,7 +443,7 @@ const deleteAct = (index) => {
   }
 };
 
-const regenerateAct = async (index) => {
+const regenerateAct = async (index: number) => {
   if (!editingStory.value || regeneratingAct.value !== -1) return;
 
   const acts = getEditingActs() || [];
@@ -545,6 +468,7 @@ const regenerateAct = async (index) => {
         storyContext: currentStory.value?.metadata?.originalInput || "",
         storyId: currentStoryId.value,
         actIndex: index,
+        model: selectedModel.value,
       },
     });
 
@@ -610,29 +534,6 @@ watch(
   },
   { debounce: 1000 }
 );
-
-// Handle image loading errors
-const handleImageError = (event) => {
-  try {
-    const target = event.target;
-    if (target) {
-      target.style.display = "none";
-      const parent = target.parentElement;
-      if (parent) {
-        parent.innerHTML = `
-          <div class="w-full h-64 bg-muted flex items-center justify-center">
-            <div class="text-center text-muted-foreground">
-              <div class="text-4xl mb-2">🖼️</div>
-              <p class="text-sm">Image failed to load</p>
-            </div>
-          </div>
-        `;
-      }
-    }
-  } catch (error) {
-    console.warn("Error handling image error:", error);
-  }
-};
 
 useHead({
   title: "Story Canvas - Transform Emotions into Visual Stories",

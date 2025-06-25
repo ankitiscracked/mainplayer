@@ -1,13 +1,13 @@
 import { supabase } from "~/lib/supabase";
-import type { LegacyStoryAct, StoryData } from "~/types";
+import type { StoryAct, StoryRecord } from "~/types";
 
-function createNormalizedActs(acts: LegacyStoryAct[], storyId: string) {
+function createNormalizedActs(acts: StoryAct[], storyId: string) {
   return acts.map((act, index) => ({
     story_id: storyId,
     act_number: index + 1,
     text: act.text,
-    scene_description: act.sceneDescription,
-    image_url: act.imageUrl || undefined,
+    scene_description: act.scene_description,
+    image_url: act.image_url || undefined,
   }));
 }
 
@@ -25,7 +25,7 @@ export async function updateStoryStatus(
   }
 }
 
-export async function saveStoryActs(storyId: string, acts: LegacyStoryAct[]) {
+export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
   try {
     const normalizedActs = createNormalizedActs(acts, storyId);
 
@@ -44,9 +44,7 @@ export async function saveStoryActs(storyId: string, acts: LegacyStoryAct[]) {
 }
 
 export async function createStoryWithoutActs(
-  story: StoryData,
-  theme: string,
-  input: string
+  story: StoryRecord
 ): Promise<string> {
   try {
     // Create new story without acts
@@ -54,8 +52,8 @@ export async function createStoryWithoutActs(
       .from("stories")
       .insert({
         title: story.title,
-        theme: theme,
-        user_input: input,
+        theme: story.theme,
+        user_input: story.user_input,
         status: "generating",
       })
       .select()
@@ -74,10 +72,8 @@ export async function createStoryWithoutActs(
 }
 
 export async function createStoryWithActs(
-  story: StoryData,
-  theme: string,
-  input: string,
-  acts: LegacyStoryAct[]
+  story: StoryRecord,
+  acts: StoryAct[]
 ) {
   try {
     // Create new story
@@ -85,8 +81,8 @@ export async function createStoryWithActs(
       .from("stories")
       .insert({
         title: story.title,
-        theme: theme,
-        user_input: input,
+        theme: story.theme,
+        user_input: story.user_input,
         status: "completed",
       })
       .select()

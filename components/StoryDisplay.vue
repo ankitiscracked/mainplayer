@@ -2,34 +2,32 @@
   <div class="space-y-6">
     <div class="text-center">
       <h2 class="text-2xl font-bold mb-2 text-foreground">
-        {{ story?.title || "Untitled Story" }}
+        {{ story.title }}
       </h2>
-      <p class="text-muted-foreground">{{ story?.theme || "Unknown" }} Style</p>
+      <p class="text-muted-foreground">{{ story.theme }} Style</p>
     </div>
 
     <div class="flex flex-col gap-6">
       <div
-        v-for="(act, index) in (story?.acts || story?.panels || []).filter(
-          Boolean
-        )"
-        :key="act?.id || index"
+        v-for="(act, index) in acts"
+        :key="act.id || index"
         class="space-y-3"
       >
         <Card class="overflow-hidden relative">
-          <div class="w-full h-64 relative">
+          <div class="w-full relative">
             <img
-              :src="act?.image_url"
+              :src="act.image_url"
               :alt="`Act ${index + 1}`"
-              class="w-full h-64 object-cover"
+              class="w-full object-cover"
               @error="handleImageError($event)"
             />
           </div>
           <!-- Text overlay for acts -->
           <div
-            v-if="act?.text"
+            v-if="act.text"
             class="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-3"
           >
-            <p class="text-sm font-medium">{{ act?.text }}</p>
+            <p class="text-sm font-medium">{{ act.text }}</p>
           </div>
         </Card>
         <div class="text-center">
@@ -37,52 +35,29 @@
             Act {{ index + 1 }}
           </h4>
           <p class="text-xs text-muted-foreground mt-1">
-            {{ act?.scene_description || "No description available" }}
+            {{ act.scene_description || "No description available" }}
           </p>
         </div>
       </div>
     </div>
-
-    <div v-if="showSaveButton" class="flex justify-center space-x-3">
-      <Button
-        @click="$emit('save')"
-        :disabled="saving"
-        class="bg-green-600 hover:bg-green-700"
-      >
-        <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
-        <Save v-else class="mr-2 h-4 w-4" />
-        {{ saving ? "Saving..." : "Save Story" }}
-      </Button>
-    </div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Loader2, Save } from "lucide-vue-next";
+import type { StoryWithActs } from "~/types";
 
-defineProps({
-  story: {
-    type: Object,
-    default: null,
-  },
-  showSaveButton: {
-    type: Boolean,
-    default: false,
-  },
-  saving: {
-    type: Boolean,
-    default: false,
-  },
-});
+const props = defineProps<{
+  storyWithActs: StoryWithActs;
+}>();
 
-defineEmits(["save"]);
+const story = computed(() => props.storyWithActs.story);
+const acts = computed(() => props.storyWithActs.acts);
 
 // Handle image loading errors
-const handleImageError = (event) => {
+const handleImageError = (event: Event) => {
   try {
-    const target = event.target;
+    const target = event.target as HTMLImageElement;
     if (target) {
       target.style.display = "none";
       const parent = target.parentElement;
