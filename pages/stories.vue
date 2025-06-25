@@ -104,11 +104,8 @@ const loadStories = async () => {
 }
 
 const openStory = (story) => {
-  if (story.status === 'completed') {
-    navigateTo(`/story/${story.id}`)
-  } else {
-    navigateTo(`/?draft=${story.id}`)
-  }
+  // Always navigate to the story page for viewing/editing
+  navigateTo(`/story/${story.id}`)
 }
 
 const deleteStory = async (story) => {

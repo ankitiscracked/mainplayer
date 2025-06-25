@@ -6,24 +6,10 @@
         <div class="flex space-x-2">
           <Button
             v-if="appMode === 'viewing'"
-            @click="startEditing"
+            @click="editStory"
             variant="outline"
           >
             Edit Story
-          </Button>
-          <Button
-            v-if="appMode === 'editing'"
-            @click="saveEdits"
-            variant="default"
-          >
-            Save Changes
-          </Button>
-          <Button
-            v-if="appMode === 'editing'"
-            @click="cancelEditing"
-            variant="outline"
-          >
-            Cancel
           </Button>
         </div>
         <Button variant="outline" @click="resetStory"> New Story </Button>
@@ -34,9 +20,7 @@
     <div class="flex flex-1">
       <!-- Story Display Area -->
       <div
-        :class="`flex-1 bg-muted/30 p-6 overflow-y-auto ${
-          appMode === 'editing' ? 'pr-0 pb-6' : 'pb-40'
-        }`"
+        class="flex-1 bg-muted/30 p-6 overflow-y-auto pb-40"
       >
         <!-- Input Mode -->
         <InputMode
@@ -61,16 +45,6 @@
         </div>
       </div>
 
-      <!-- Edit Panel (Right Side) -->
-      <EditPanel
-        v-if="appMode === 'editing'"
-        :acts="getEditingActs()"
-        :regenerating-act="regeneratingAct"
-        @regenerate-act="regenerateAct"
-        @delete-act="deleteAct"
-        @update-act-field="updateActField"
-        @add-new-act="addNewAct"
-      />
 
       <!-- Bottom Input Area -->
       <div
@@ -129,7 +103,6 @@
 </template>
 
 <script setup lang="ts">
-import EditPanel from "@/components/EditPanel.vue";
 import InputMode from "@/components/InputMode.vue";
 import StoryDisplay from "@/components/StoryDisplay.vue";
 import { Button } from "@/components/ui/button";
@@ -144,16 +117,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, Loader2, SendHorizonal } from "lucide-vue-next";
 import { computed, onMounted, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import type { StoryAct, StoryWithActs } from "~/types";
+import type { StoryWithActs } from "~/types";
 
 const route = useRoute();
 const {
   saveDraft,
   updateDraft,
-  getStoryWithActs,
   generateTitle,
   setFailed,
-  saveStoryActs,
 } = useStories();
 
 // Initialize all reactive refs with safe defaults
@@ -163,9 +134,7 @@ const selectedModel = ref("gemini");
 const userInput = ref("");
 const loading = ref(false);
 const isInputFocused = ref(false);
-const appMode = ref<"input" | "viewing" | "editing">("input");
-const editingStory = ref<StoryWithActs | null>(null);
-const regeneratingAct = ref(-1);
+const appMode = ref<"input" | "viewing">("input");
 const currentStoryId = ref<string | null>(null);
 const visualStyles = ref({
   artMovement: null,
@@ -175,7 +144,7 @@ const visualStyles = ref({
 
 // Ensure reactive references are properly initialized
 watch(
-  [currentStory, editingStory],
+  [currentStory],
   () => {
     // Force reactivity update when story data changes
   },
@@ -203,12 +172,8 @@ onMounted(async () => {
       const draftId = route.query.draft?.toString() || "";
       console.log("Loading draft with ID:", draftId);
 
-      // Try to get story with acts (new schema)
-      const storyWithActs = await getStoryWithActs(draftId);
-
-      currentStory.value = storyWithActs;
-      appMode.value = "editing";
-      startEditing();
+      // Redirect to story edit page
+      navigateTo(`/story/${draftId}`);
     }
   } catch (error) {
     console.error("Error loading draft:", error);
@@ -270,7 +235,6 @@ const generateStory = async () => {
 
 const resetStory = () => {
   currentStory.value = null;
-  editingStory.value = null;
   userInput.value = "";
   appMode.value = "input";
   currentStoryId.value = null;
@@ -283,230 +247,16 @@ const resetStory = () => {
   navigateTo("/");
 };
 
-const startEditing = () => {
-  if (!currentStory.value) {
-    console.warn("Cannot start editing: no current story");
+const editStory = () => {
+  if (!currentStoryId.value) {
+    console.warn("Cannot edit story: no story ID");
     return;
   }
-
-  try {
-    editingStory.value = currentStory.value;
-    appMode.value = "editing";
-  } catch (error) {
-    console.error("Error starting edit mode:", error);
-    toast.error("Failed to enter edit mode");
-  }
+  
+  // Navigate to the dedicated story edit page
+  navigateTo(`/story/${currentStoryId.value}`);
 };
 
-const cancelEditing = () => {
-  editingStory.value = null;
-  appMode.value = "viewing";
-};
-
-const saveEdits = async () => {
-  if (!editingStory.value) return;
-
-  try {
-    const updatedStory = JSON.parse(JSON.stringify(editingStory.value));
-
-    // Ensure acts is an array
-    if (!Array.isArray(updatedStory.acts)) {
-      updatedStory.acts = [];
-    }
-
-    // Update panels for backward compatibility
-    if (updatedStory.acts && Array.isArray(updatedStory.acts)) {
-      updatedStory.panels = updatedStory.acts.map((act) => ({
-        imageData: act.imageData || "",
-        imageUrl: act.imageUrl || "",
-        description: act.sceneDescription || "",
-      }));
-    }
-
-    currentStory.value = updatedStory;
-    appMode.value = "viewing";
-    editingStory.value = null;
-
-    // Update story using new normalized schema
-    if (
-      currentStoryId.value &&
-      updatedStory.acts &&
-      Array.isArray(updatedStory.acts)
-    ) {
-      const normalizedActs = updatedStory.acts.map((act, index) => ({
-        act_number: index + 1,
-        text: act.text || "",
-        scene_description: act.sceneDescription || "",
-        image_data: act.imageData || "",
-        image_url: act.imageUrl || "",
-      }));
-
-      await saveStoryActs(currentStoryId.value, normalizedActs);
-    }
-
-    toast.success("Story Updated!", {
-      description: "Your changes have been applied.",
-    });
-  } catch (error) {
-    console.error("Error saving edits:", error);
-    toast.error("Failed to save changes");
-  }
-};
-
-const getEditingActs = (): StoryAct[] => {
-  try {
-    if (!editingStory.value) return [];
-    const acts = editingStory.value.acts;
-    return Array.isArray(acts) ? acts : [];
-  } catch (error) {
-    console.warn("Error in getEditingActs:", error);
-    return [];
-  }
-};
-
-const updateActField = (index: number, field: string, value: string) => {
-  try {
-    if (!editingStory.value) return;
-
-    const acts = getEditingActs() || [];
-    if (!Array.isArray(acts) || !acts[index]) return;
-
-    // Handle both acts and panels structure
-    if (
-      editingStory.value.acts &&
-      Array.isArray(editingStory.value.acts) &&
-      editingStory.value.acts[index]
-    ) {
-      editingStory.value.acts[index][field] = value;
-    } else if (
-      editingStory.value.panels &&
-      Array.isArray(editingStory.value.panels) &&
-      editingStory.value.panels[index] &&
-      field === "sceneDescription"
-    ) {
-      editingStory.value.panels[index].description = value;
-    }
-  } catch (error) {
-    console.warn("Error updating act field:", error);
-  }
-};
-
-const addNewAct = () => {
-  if (!editingStory.value) return;
-
-  const acts = getEditingActs() || [];
-  const newActNumber = acts.length + 1;
-
-  const newAct = {
-    id: `act-${newActNumber}`,
-    actNumber: newActNumber,
-    text: "New act text...",
-    sceneDescription: "New expanded story segment...",
-    imageUrl: "",
-    imageData: "",
-  };
-
-  if (editingStory.value.acts) {
-    editingStory.value.acts.push(newAct);
-  } else {
-    // Handle panels structure
-    const newPanel = {
-      description: "New act description...",
-      imageUrl: "",
-      imageData: "",
-    };
-    if (!editingStory.value.panels) editingStory.value.panels = [];
-    editingStory.value.panels.push(newPanel);
-  }
-};
-
-const deleteAct = (index: number) => {
-  if (!editingStory.value) return;
-
-  const acts = getEditingActs() || [];
-  if (!Array.isArray(acts) || acts.length <= 1) return;
-
-  if (editingStory.value.acts && Array.isArray(editingStory.value.acts)) {
-    editingStory.value.acts.splice(index, 1);
-    // Renumber remaining acts
-    editingStory.value.acts.forEach((act, i) => {
-      if (act) {
-        act.actNumber = i + 1;
-        act.id = `act-${i + 1}`;
-      }
-    });
-  } else if (
-    editingStory.value.panels &&
-    Array.isArray(editingStory.value.panels)
-  ) {
-    editingStory.value.panels.splice(index, 1);
-  }
-};
-
-const regenerateAct = async (index: number) => {
-  if (!editingStory.value || regeneratingAct.value !== -1) return;
-
-  const acts = getEditingActs() || [];
-  if (!Array.isArray(acts) || acts.length === 0) return;
-
-  const act = acts[index];
-  if (!act) return;
-
-  regeneratingAct.value = index;
-
-  try {
-    const response = await $fetch("/api/regenerate-act", {
-      method: "POST",
-      body: {
-        actId: act.id, // Pass the act ID for database updates
-        act: {
-          actNumber: act.actNumber || index + 1,
-          text: act.text || "",
-          sceneDescription: act.sceneDescription || act.description || "",
-        },
-        theme: currentStory.value?.theme || selectedTheme.value,
-        storyContext: currentStory.value?.metadata?.originalInput || "",
-        storyId: currentStoryId.value,
-        actIndex: index,
-        model: selectedModel.value,
-      },
-    });
-
-    if (response.success && response.imageData) {
-      // Update the act with new image
-      if (
-        editingStory.value.acts &&
-        Array.isArray(editingStory.value.acts) &&
-        editingStory.value.acts[index]
-      ) {
-        editingStory.value.acts[index].imageData = response.imageData;
-        if (response.imageUrl) {
-          editingStory.value.acts[index].imageUrl = response.imageUrl;
-        }
-      } else if (
-        editingStory.value.panels &&
-        Array.isArray(editingStory.value.panels) &&
-        editingStory.value.panels[index]
-      ) {
-        editingStory.value.panels[index].imageData = response.imageData;
-        if (response.imageUrl) {
-          editingStory.value.panels[index].imageUrl = response.imageUrl;
-        }
-      }
-
-      toast.success("Act Regenerated!", {
-        description: `Act ${index + 1} has been regenerated with a new image.`,
-      });
-    }
-  } catch (error) {
-    console.error("Regeneration failed:", error);
-    toast.error("Regeneration Failed", {
-      description: "Please try again.",
-    });
-  } finally {
-    regeneratingAct.value = -1;
-  }
-};
 
 // Watch for input changes to auto-save drafts
 watch(
