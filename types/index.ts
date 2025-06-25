@@ -37,6 +37,7 @@ export interface StoryRecord {
   theme: string;
   user_input: string;
   status: StoryStatus;
+  user_id?: string;
   created_at?: string;
   updated_at?: string;
 }

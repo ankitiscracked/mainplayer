@@ -14,6 +14,12 @@ export const useSupabaseClient = () => {
   const config = useRuntimeConfig()
   return createClient<Database>(
     config.public.supabaseUrl,
-    config.public.supabaseAnonKey
+    config.public.supabaseAnonKey,
+    {
+      auth: {
+        redirectTo: `${window.location.origin}/`,
+        persistSession: true,
+      }
+    }
   )
 }

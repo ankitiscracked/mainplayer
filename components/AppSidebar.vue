@@ -35,6 +35,16 @@
         </SidebarMenu>
       </SidebarGroup>
     </SidebarContent>
+    <SidebarFooter>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton @click="handleSignOut" class="text-destructive hover:text-destructive hover:bg-destructive/10">
+            <LogOut class="size-4" />
+            <span>Sign Out</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarFooter>
   </Sidebar>
 </template>
 
@@ -43,6 +53,7 @@ import { ref, onMounted } from 'vue'
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -51,14 +62,28 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
-import { Home, FileText } from 'lucide-vue-next'
+import { Home, FileText, LogOut } from 'lucide-vue-next'
+import { toast } from 'vue-sonner'
 
 const { getAllStories } = useStories()
+const { signOut } = useAuth()
 const storyCount = ref(0)
 
 const updateStoryCount = async () => {
   const stories = await getAllStories()
   storyCount.value = stories.length
+}
+
+const handleSignOut = async () => {
+  try {
+    await signOut()
+    toast.success('Signed out successfully')
+  } catch (error) {
+    console.error('Sign out error:', error)
+    toast.error('Sign out failed', {
+      description: 'Please try again.'
+    })
+  }
 }
 
 onMounted(updateStoryCount)

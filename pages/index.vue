@@ -20,7 +20,7 @@
     <div class="flex flex-1">
       <!-- Story Display Area -->
       <div
-        class="flex-1 bg-muted/30 p-6 overflow-y-auto pb-40"
+        class="flex-1 bg-slate-900 p-6 overflow-y-auto pb-40"
       >
         <!-- Input Mode -->
         <InputMode
@@ -286,6 +286,6 @@ watch(
 );
 
 useHead({
-  title: "Story Canvas - Transform Emotions into Visual Stories",
+  title: "mainplayer - turn your life into a story",
 });
 </script>

@@ -86,6 +86,10 @@ import { Card } from '@/components/ui/card'
 import { Plus, Loader2, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
+definePageMeta({
+  middleware: 'auth'
+})
+
 const { getAllStories, deleteStory: deleteStoryFromDb } = useStories()
 
 const stories = ref([])

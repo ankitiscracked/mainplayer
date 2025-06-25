@@ -107,6 +107,10 @@ import EditPanel from "@/components/EditPanel.vue";
 import { toast } from "vue-sonner";
 import type { StoryAct, StoryWithActs } from "~/types";
 
+definePageMeta({
+  middleware: 'auth'
+})
+
 const route = useRoute();
 const { getStoryWithActs, saveStoryActs } = useStories();
 
