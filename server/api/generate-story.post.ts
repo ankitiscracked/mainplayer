@@ -5,6 +5,7 @@ import {
   updateStoryStatus,
 } from "~/server/utils/database-operations";
 import { generateImagesWithGemini } from "~/server/utils/gemini-image-generation";
+import { generateVideosWithLuma } from "~/server/utils/luma-video-generation";
 import { processOpenAIGeneratedImages } from "~/server/utils/image-processing";
 import {
   createIndividualVisualPrompts,
@@ -27,7 +28,7 @@ import {
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const { theme, input, storyId, model = "gemini" } = body;
+  const { theme, input, storyId, model = "gemini", mode = "comic" } = body;
   let currentStoryId = storyId;
 
   try {
@@ -50,75 +51,84 @@ export default defineEventHandler(async (event) => {
     let storyStructure: StoryStructure = await getStoryStructure(input, theme);
     let acts: StoryAct[] = [];
 
-    if (model === "openai") {
-      // Create individual visual prompts for OpenAI
-      const visualPrompts = createIndividualVisualPrompts(
-        storyStructure,
-        theme,
-        characterDescriptions
-      );
+    // If no storyId provided, create story first to get an ID for R2 uploads
+    if (!currentStoryId) {
+      const story = {
+        title: generateTitle(input),
+        theme: theme,
+        user_input: input,
+        story_mode: mode,
+        character_descriptions: characterDescriptions,
+        status: "completed",
+      } as StoryRecord;
+      currentStoryId = await createStoryWithoutActs(story);
+    }
 
-      // Generate images using OpenAI
-      const base64Images = await generateImagesWithOpenAI(visualPrompts, theme);
+    if (mode === "video") {
+      // Video mode - generate videos using Luma AI
+      // Set up acts with story structure
+      acts = storyStructure.acts.map((act, index) => ({
+        ...act,
+        story_id: currentStoryId,
+        act_number: index + 1,
+      }));
 
-      // If no storyId provided, create story first to get an ID for R2 uploads
-      if (!currentStoryId) {
-        const story = {
-          title: generateTitle(input),
-          theme: theme,
-          user_input: input,
-          character_descriptions: characterDescriptions,
-          status: "completed",
-        } as StoryRecord;
-        currentStoryId = await createStoryWithoutActs(story);
-      }
-
-      // Process generated images and upload to R2 (now we have a storyId)
-      const processedImages = await processOpenAIGeneratedImages(
-        base64Images,
-        storyStructure,
-        currentStoryId
-      );
-      acts = processedImages.acts;
-    } else if (model === "gemini") {
-      // Use Gemini for image generation
-      const visualPrompts = createIndividualVisualPromptsForGemini(
-        storyStructure,
-        theme,
-        characterDescriptions
-      );
-
-      // Generate images using Gemini
-      const base64Images = await generateImagesWithGemini(
-        visualPrompts,
-        theme,
-        characterDescriptions
-      );
-
-      // If no storyId provided, create story first to get an ID for R2 uploads
-      if (!currentStoryId) {
-        const story = {
-          title: generateTitle(input),
-          theme: theme,
-          user_input: input,
-          character_descriptions: characterDescriptions,
-          status: "completed",
-        } as StoryRecord;
-        currentStoryId = await createStoryWithoutActs(story);
-      }
-
-      // Process generated images and upload to R2 (now we have a storyId)
-      const processedImages = await processOpenAIGeneratedImages(
-        base64Images,
-        storyStructure,
-        currentStoryId
-      );
-      acts = processedImages.acts;
+      // Generate videos for all acts using Luma AI
+      const videoResults = await generateVideosWithLuma(currentStoryId, acts);
+      
+      // Update acts with video URLs
+      acts = acts.map((act, index) => ({
+        ...act,
+        video_url: videoResults[index]?.videoUrl,
+      }));
     } else {
-      throw createError({
-        statusCode: 400,
-        statusMessage: "Invalid model",
-      });
+      // Comic mode - generate images
+      if (model === "openai") {
+        // Create individual visual prompts for OpenAI
+        const visualPrompts = createIndividualVisualPrompts(
+          storyStructure,
+          theme,
+          characterDescriptions
+        );
+
+        // Generate images using OpenAI
+        const base64Images = await generateImagesWithOpenAI(visualPrompts, theme);
+
+        // Process generated images and upload to R2 (now we have a storyId)
+        const processedImages = await processOpenAIGeneratedImages(
+          base64Images,
+          storyStructure,
+          currentStoryId
+        );
+        acts = processedImages.acts;
+      } else if (model === "gemini") {
+        // Use Gemini for image generation
+        const visualPrompts = createIndividualVisualPromptsForGemini(
+          storyStructure,
+          theme,
+          characterDescriptions
+        );
+
+        // Generate images using Gemini
+        const base64Images = await generateImagesWithGemini(
+          visualPrompts,
+          theme,
+          characterDescriptions
+        );
+
+        // Process generated images and upload to R2 (now we have a storyId)
+        const processedImages = await processOpenAIGeneratedImages(
+          base64Images,
+          storyStructure,
+          currentStoryId
+        );
+        acts = processedImages.acts;
+      } else {
+        throw createError({
+          statusCode: 400,
+          statusMessage: "Invalid model",
+        });
+      }
     }
 
     // Build story data structure
@@ -126,6 +136,7 @@ export default defineEventHandler(async (event) => {
       title: generateTitle(input),
       theme: theme,
       user_input: input,
+      story_mode: mode,
       character_descriptions: characterDescriptions,
       status: "completed",
     } as StoryRecord;

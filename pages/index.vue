@@ -62,26 +62,37 @@
               {{ (userInput || "").length }} characters
             </div>
           </div>
-          <div class="flex justify-end items-center gap-4">
-            <Select v-model="selectedModel">
+          <div class="flex justify-between items-center gap-4">
+            <Select v-model="selectedMode">
               <SelectTrigger class="p-2 border-none hover:bg-stone-100 text-xs">
-                <SelectValue placeholder="Model" />
+                <SelectValue placeholder="Mode" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="gemini" class="text-xs">Gemini</SelectItem>
-                <SelectItem value="openai" class="text-xs">OpenAI</SelectItem>
+                <SelectItem value="comic" class="text-xs">Comic Mode</SelectItem>
+                <SelectItem value="video" class="text-xs">Video Mode</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              :disabled="!canGenerate"
-              @click="generateStory"
-              variant="outline"
-              size="icon"
-              class="flex items-center rounded-lg cursor-pointer"
-            >
-              <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
-              <SendHorizonal />
-            </Button>
+            <div class="flex items-center gap-4">
+              <Select v-model="selectedModel">
+                <SelectTrigger class="p-2 border-none hover:bg-stone-100 text-xs">
+                  <SelectValue placeholder="Model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="gemini" class="text-xs">Gemini</SelectItem>
+                  <SelectItem value="openai" class="text-xs">OpenAI</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                :disabled="!canGenerate"
+                @click="generateStory"
+                variant="outline"
+                size="icon"
+                class="flex items-center rounded-lg cursor-pointer"
+              >
+                <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
+                <SendHorizonal />
+              </Button>
+            </div>
           </div>
         </div>
         <div
@@ -120,6 +131,7 @@ const { saveDraft, updateDraft, generateTitle, setFailed } = useStories();
 const currentStory = ref<StoryWithActs | null>(null);
 const selectedTheme = ref("");
 const selectedModel = ref("gemini");
+const selectedMode = ref("comic");
 const userInput = ref("");
 const loading = ref(false);
 const isInputFocused = ref(false);
@@ -193,6 +205,7 @@ const generateStory = async () => {
         storyId: currentStoryId.value,
         visualStyles: visualStyles.value,
         model: selectedModel.value,
+        mode: selectedMode.value,
       },
     });
 

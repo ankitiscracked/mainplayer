@@ -15,12 +15,38 @@
       >
         <Card class="overflow-hidden relative">
           <div class="relative mx-auto">
+            <!-- Video display for video mode -->
+            <video
+              v-if="story.story_mode === 'video' && act.video_url"
+              :src="act.video_url"
+              controls
+              class="w-full object-cover"
+              @error="handleVideoError($event)"
+            >
+              Your browser does not support the video element.
+            </video>
+            <!-- Image display for comic mode -->
             <img
+              v-else-if="act.image_url"
               :src="act.image_url"
               :alt="`Act ${index + 1}`"
               class="w-full object-cover"
               @error="handleImageError($event)"
             />
+            <!-- Fallback for missing media -->
+            <div
+              v-else
+              class="w-full h-64 bg-muted flex items-center justify-center"
+            >
+              <div class="text-center text-muted-foreground">
+                <div class="text-4xl mb-2">
+                  {{ story.story_mode === 'video' ? '🎬' : '🖼️' }}
+                </div>
+                <p class="text-sm">
+                  {{ story.story_mode === 'video' ? 'Video' : 'Image' }} not available
+                </p>
+              </div>
+            </div>
           </div>
           <!-- Text overlay for acts -->
           <div
@@ -100,6 +126,29 @@ const handleAudioError = (event: Event) => {
     }
   } catch (error) {
     console.warn("Error handling audio error:", error);
+  }
+};
+
+// Handle video loading errors
+const handleVideoError = (event: Event) => {
+  try {
+    const target = event.target as HTMLVideoElement;
+    if (target) {
+      target.style.display = "none";
+      const parent = target.parentElement;
+      if (parent) {
+        parent.innerHTML = `
+          <div class="w-full h-64 bg-muted flex items-center justify-center">
+            <div class="text-center text-muted-foreground">
+              <div class="text-4xl mb-2">🎬</div>
+              <p class="text-sm">Video failed to load</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+  } catch (error) {
+    console.warn("Error handling video error:", error);
   }
 };
 </script>

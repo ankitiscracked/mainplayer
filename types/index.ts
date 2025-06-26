@@ -23,6 +23,7 @@ export interface StoryAct {
   image_data?: string; // Base64 fallback
   image_url?: string; // R2 URL
   voiceover_url?: string; // R2 URL for voiceover
+  video_url?: string; // R2 URL for video
   created_at?: string;
   updated_at?: string;
 }
@@ -44,6 +45,7 @@ export interface StoryRecord {
   theme: string;
   user_input: string;
   status: StoryStatus;
+  story_mode?: 'comic' | 'video';
   character_descriptions?: CharacterDescriptions;
   user_id?: string;
   created_at?: string;
@@ -75,6 +77,7 @@ export interface GenerateStoryRequest {
   theme: string;
   input: string;
   storyId?: string;
+  mode?: 'comic' | 'video';
 }
 
 export interface GenerateStoryResponse extends StoryRecord {
