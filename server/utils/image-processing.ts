@@ -1,4 +1,5 @@
 import { uploadImageToR2, generateUniqueFileName } from "~/lib/r2";
+import { generateAndUploadVoiceover } from "~/lib/voiceover";
 import type { StoryAct } from "~/types";
 
 export async function processGeneratedImages(
@@ -20,12 +21,16 @@ export async function processGeneratedImages(
 
     // Upload image to R2 if storyId is provided
     let imageUrl = "";
+    let voiceoverUrl = "";
     if (storyId) {
       try {
         const fileName = generateUniqueFileName(storyId, i);
         const base64Data = `data:image/png;base64,${imageBytes}`;
         imageUrl = await uploadImageToR2(base64Data, fileName);
         imageUrls.push(imageUrl);
+        
+        // Generate voiceover
+        voiceoverUrl = await generateAndUploadVoiceover(actData.text, storyId, i);
       } catch (uploadError) {
         console.error("Error uploading image to R2:", uploadError);
         // Continue with base64 data as fallback
@@ -40,6 +45,7 @@ export async function processGeneratedImages(
       scene_description: actData.scene_description,
       image_data: `data:image/png;base64,${imageBytes}`,
       image_url: imageUrl,
+      voiceover_url: voiceoverUrl,
     });
   }
 
@@ -54,20 +60,30 @@ export async function processOpenAIGeneratedImages(
   const acts: StoryAct[] = [];
   const imageUrls: string[] = [];
 
-  // Process all images concurrently
+  // Process all images and voiceovers concurrently
   const uploadPromises = base64Images.map(async (base64Image, i) => {
     if (i >= storyStructure.acts.length) return null;
 
     const actData = storyStructure.acts[i];
     let imageUrl = "";
+    let voiceoverUrl = "";
 
     try {
       const fileName = generateUniqueFileName(storyId, i);
       const base64Data = `data:image/png;base64,${base64Image}`;
-      imageUrl = await uploadImageToR2(base64Data, fileName);
+      
+      // Process image and voiceover concurrently
+      const [uploadedImageUrl, uploadedVoiceoverUrl] = await Promise.all([
+        uploadImageToR2(base64Data, fileName),
+        generateAndUploadVoiceover(actData.text, storyId, i)
+      ]);
+      
+      imageUrl = uploadedImageUrl;
+      voiceoverUrl = uploadedVoiceoverUrl;
 
       return {
         imageUrl,
+        voiceoverUrl,
         act: {
           id: `act-${i + 1}`,
           story_id: storyId!,
@@ -75,10 +91,11 @@ export async function processOpenAIGeneratedImages(
           text: actData.text,
           scene_description: actData.scene_description,
           image_url: imageUrl,
+          voiceover_url: voiceoverUrl,
         },
       };
     } catch (uploadError) {
-      console.error("Error uploading image to R2:", uploadError);
+      console.error("Error uploading to R2:", uploadError);
       throw uploadError;
     }
   });

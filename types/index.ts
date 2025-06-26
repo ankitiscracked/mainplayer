@@ -22,6 +22,7 @@ export interface StoryAct {
   scene_description: string; // Expanded coherent story chunk from LLM
   image_data?: string; // Base64 fallback
   image_url?: string; // R2 URL
+  voiceover_url?: string; // R2 URL for voiceover
   created_at?: string;
   updated_at?: string;
 }

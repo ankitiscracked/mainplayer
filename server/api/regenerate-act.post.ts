@@ -1,6 +1,7 @@
 import OpenAI from 'openai'
 import { GoogleGenAI } from "@google/genai"
 import { uploadImageToR2, generateUniqueFileName } from '~/lib/r2'
+import { generateAndUploadVoiceover } from '~/lib/voiceover'
 import { supabase } from '~/lib/supabase'
 import { generateSingleImageWithGemini } from '~/server/utils/gemini-image-generation'
 
@@ -70,16 +71,25 @@ Generate exactly 1 image for this act.
       imageBytes = await generateSingleImageWithGemini(prompt, theme)
     }
       
-    // Upload to R2 if storyId and actIndex are provided
+    // Upload to R2 and generate voiceover if storyId and actIndex are provided
     let imageUrl = ''
+    let voiceoverUrl = ''
     if (storyId && actIndex !== undefined) {
       try {
         const fileName = generateUniqueFileName(storyId, actIndex)
         const base64Data = `data:image/png;base64,${imageBytes}`
-        imageUrl = await uploadImageToR2(base64Data, fileName)
+        
+        // Process image and voiceover concurrently
+        const [uploadedImageUrl, uploadedVoiceoverUrl] = await Promise.all([
+          uploadImageToR2(base64Data, fileName),
+          generateAndUploadVoiceover(act.text, storyId, actIndex)
+        ])
+        
+        imageUrl = uploadedImageUrl
+        voiceoverUrl = uploadedVoiceoverUrl
       } catch (uploadError) {
-        console.error('Error uploading regenerated image to R2:', uploadError)
-        // Continue without R2 URL
+        console.error('Error uploading regenerated content to R2:', uploadError)
+        // Continue without R2 URLs
       }
     }
 
@@ -92,7 +102,8 @@ Generate exactly 1 image for this act.
           .from('story_acts')
           .update({
             image_data: imageData,
-            image_url: imageUrl || undefined
+            image_url: imageUrl || undefined,
+            voiceover_url: voiceoverUrl || undefined
           })
           .eq('id', actId)
       } catch (dbError) {
@@ -104,7 +115,8 @@ Generate exactly 1 image for this act.
     return {
       success: true,
       imageData,
-      imageUrl
+      imageUrl,
+      voiceoverUrl
     }
 
   } catch (error) {

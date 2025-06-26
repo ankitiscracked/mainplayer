@@ -30,6 +30,19 @@
             <p class="text-sm font-medium">{{ act.text }}</p>
           </div>
         </Card>
+        
+        <!-- Voiceover audio player -->
+        <div v-if="act.voiceover_url" class="text-center">
+          <audio 
+            :src="act.voiceover_url" 
+            controls 
+            class="mx-auto max-w-full"
+            @error="handleAudioError($event)"
+          >
+            Your browser does not support the audio element.
+          </audio>
+        </div>
+        
         <div class="text-center">
           <h4 class="font-medium text-sm text-foreground">
             Act {{ index + 1 }}
@@ -73,6 +86,20 @@ const handleImageError = (event: Event) => {
     }
   } catch (error) {
     console.warn("Error handling image error:", error);
+  }
+};
+
+// Handle audio loading errors
+const handleAudioError = (event: Event) => {
+  try {
+    const target = event.target as HTMLAudioElement;
+    if (target) {
+      console.warn("Audio failed to load:", target.src);
+      // Optionally hide the audio element or show a fallback message
+      target.style.display = "none";
+    }
+  } catch (error) {
+    console.warn("Error handling audio error:", error);
   }
 };
 </script>
