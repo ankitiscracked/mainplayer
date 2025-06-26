@@ -16,7 +16,14 @@ import {
   createStorySchema,
   generateTitle,
 } from "~/server/utils/story-generation";
-import { StoryAct, StoryRecord, StoryStructure, StoryWithActs } from "~/types";
+import { extractCharacterDescriptions } from "~/server/utils/character-extraction";
+import {
+  StoryAct,
+  StoryRecord,
+  StoryStructure,
+  StoryWithActs,
+  CharacterDescriptions,
+} from "~/types";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
@@ -36,6 +43,10 @@ export default defineEventHandler(async (event) => {
       await updateStoryStatus(storyId, "generating");
     }
 
+    // Extract character descriptions for consistent visuals
+    const characterDescriptions: CharacterDescriptions =
+      await extractCharacterDescriptions(input);
+
     let storyStructure: StoryStructure = await getStoryStructure(input, theme);
     let acts: StoryAct[] = [];
 
@@ -43,7 +54,8 @@ export default defineEventHandler(async (event) => {
       // Create individual visual prompts for OpenAI
       const visualPrompts = createIndividualVisualPrompts(
         storyStructure,
-        theme
+        theme,
+        characterDescriptions
       );
 
       // Generate images using OpenAI
@@ -55,6 +67,7 @@ export default defineEventHandler(async (event) => {
           title: generateTitle(input),
           theme: theme,
           user_input: input,
+          character_descriptions: characterDescriptions,
           status: "completed",
         } as StoryRecord;
         currentStoryId = await createStoryWithoutActs(story);
@@ -71,11 +84,16 @@ export default defineEventHandler(async (event) => {
       // Use Gemini for image generation
       const visualPrompts = createIndividualVisualPromptsForGemini(
         storyStructure,
-        theme
+        theme,
+        characterDescriptions
       );
 
       // Generate images using Gemini
-      const base64Images = await generateImagesWithGemini(visualPrompts, theme);
+      const base64Images = await generateImagesWithGemini(
+        visualPrompts,
+        theme,
+        characterDescriptions
+      );
 
       // If no storyId provided, create story first to get an ID for R2 uploads
       if (!currentStoryId) {
@@ -83,6 +101,7 @@ export default defineEventHandler(async (event) => {
           title: generateTitle(input),
           theme: theme,
           user_input: input,
+          character_descriptions: characterDescriptions,
           status: "completed",
         } as StoryRecord;
         currentStoryId = await createStoryWithoutActs(story);
@@ -107,6 +126,7 @@ export default defineEventHandler(async (event) => {
       title: generateTitle(input),
       theme: theme,
       user_input: input,
+      character_descriptions: characterDescriptions,
       status: "completed",
     } as StoryRecord;
 
@@ -115,7 +135,7 @@ export default defineEventHandler(async (event) => {
     await saveStoryActs(currentStoryId, acts);
 
     return {
-      story: story,
+      ...story,
       acts: acts,
     } as StoryWithActs;
   } catch (error) {

@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col h-screen">
     <!-- Header Controls -->
-    <div v-if="storyData" class="bg-card border-b border-border p-4">
+    <div v-if="story" class="bg-card border-b border-border p-4">
       <div class="flex justify-between items-center">
         <div class="flex items-center space-x-4">
           <Button variant="ghost" @click="navigateTo('/')">
@@ -10,9 +10,11 @@
           </Button>
           <div v-if="!loading">
             <h1 class="text-xl font-bold text-foreground">
-              {{ storyData.title }}
+              {{ story?.title }}
             </h1>
-            <p class="text-sm text-muted-foreground">{{ storyData.theme }} theme</p>
+            <p class="text-sm text-muted-foreground">
+              {{ story?.theme }} theme
+            </p>
           </div>
         </div>
         <div class="flex items-center space-x-2">
@@ -24,12 +26,28 @@
             Edit Story
           </Button>
           <Button
-            v-if="appMode === 'viewing' && storyData.status === 'completed'"
+            v-if="appMode === 'viewing' && story?.status === 'completed' && !story?.is_published"
             @click="publishStory"
             variant="default"
             :disabled="publishingStory"
           >
-            {{ storyData.published ? 'Published' : 'Publish Story' }}
+            Publish Story
+          </Button>
+          <Button
+            v-if="appMode === 'viewing' && story?.status === 'completed' && story?.is_published"
+            @click="unpublishStory"
+            variant="outline"
+            :disabled="publishingStory"
+          >
+            Unpublish
+          </Button>
+          <Button
+            v-if="appMode === 'viewing' && story?.is_published"
+            @click="openPublishedStory"
+            variant="ghost"
+            size="sm"
+          >
+            <ExternalLink class="h-4 w-4" />
           </Button>
           <Button
             v-if="appMode === 'editing'"
@@ -45,12 +63,15 @@
           >
             Cancel
           </Button>
-          <div v-if="!loading && storyData" class="flex items-center space-x-2 ml-4">
+          <div
+            v-if="!loading && story"
+            class="flex items-center space-x-2 ml-4"
+          >
             <div
-              :class="['w-2 h-2 rounded-full', getStatusColor(storyData.status)]"
+              :class="['w-2 h-2 rounded-full', getStatusColor(story?.status)]"
             />
             <span class="text-sm text-muted-foreground">{{
-              getStatusText(storyData.status)
+              getStatusText(story?.status)
             }}</span>
           </div>
         </div>
@@ -84,11 +105,11 @@
           </div>
         </div>
 
-        <!-- Story Display -->
-        <StoryDisplay
-          v-else-if="storyData"
-          :story-with-acts="currentStory || storyData"
-        />
+        <!-- Story Content -->
+        <div v-if="story">
+          <!-- Story Display -->
+          <StoryDisplay :story="currentStory || story" />
+        </div>
       </div>
 
       <!-- Edit Panel (Right Side) -->
@@ -107,22 +128,23 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useQuery } from "@tanstack/vue-query";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2 } from "lucide-vue-next";
+import { ArrowLeft, Loader2, ExternalLink } from "lucide-vue-next";
 import StoryDisplay from "@/components/StoryDisplay.vue";
 import EditPanel from "@/components/EditPanel.vue";
 import { toast } from "vue-sonner";
 import { nanoid } from "nanoid";
 import type { StoryAct, StoryWithActs } from "~/types";
-
 definePageMeta({
-  middleware: 'auth'
-})
+  middleware: "auth",
+});
 
 const route = useRoute();
 const { getStoryWithActs, saveStoryActs } = useStories();
 const { user } = useAuth();
+const { $supabase } = useNuxtApp();
+const queryClient = useQueryClient();
 
 const storyId = computed(() => route.params.id as string);
 
@@ -134,13 +156,15 @@ const regeneratingAct = ref(-1);
 const publishingStory = ref(false);
 
 const {
-  data: storyData,
+  data: story,
   isLoading: loading,
   error,
 } = useQuery({
   queryKey: ["story", storyId],
   queryFn: async () => {
+    console.log("Fetching story with ID:", storyId.value);
     const result = await getStoryWithActs(storyId.value);
+    console.log("Story result:", result);
 
     if (!result) {
       throw new Error("Story not found");
@@ -148,18 +172,18 @@ const {
 
     return result;
   },
-  enabled: computed(() => !!storyId.value && !!user.value),
+  enabled: () => !!user.value,
 });
 
 const startEditing = () => {
-  if (!storyData.value) {
+  if (!story.value) {
     console.warn("Cannot start editing: no story data");
     return;
   }
 
   try {
-    editingStory.value = JSON.parse(JSON.stringify(storyData.value));
-    currentStory.value = JSON.parse(JSON.stringify(storyData.value));
+    editingStory.value = JSON.parse(JSON.stringify(story.value));
+    currentStory.value = JSON.parse(JSON.stringify(story.value));
     appMode.value = "editing";
   } catch (error) {
     console.error("Error starting edit mode:", error);
@@ -177,7 +201,7 @@ const saveEdits = async () => {
   if (!editingStory.value || !storyId.value) return;
 
   try {
-    const updatedStory = JSON.parse(JSON.stringify(editingStory.value));
+    const updatedStory = JSON.parse(JSON.stringify(story.value));
 
     // Ensure acts is an array
     if (!Array.isArray(updatedStory.acts)) {
@@ -299,8 +323,8 @@ const regenerateAct = async (index: number) => {
           text: act.text || "",
           sceneDescription: act.sceneDescription || "",
         },
-        theme: storyData.value?.theme || "",
-        storyContext: storyData.value?.metadata?.originalInput || "",
+        theme: story.value?.theme || "",
+        storyContext: story.value?.user_input || "",
         storyId: storyId.value,
         actIndex: index,
         model: "gemini",
@@ -360,29 +384,38 @@ const getStatusText = (status) => {
 };
 
 const publishStory = async () => {
-  if (!storyData.value || publishingStory.value) return;
-  
+  if (!story.value || publishingStory.value) return;
+
   publishingStory.value = true;
-  
+
   try {
     const publicId = nanoid(12);
-    
-    const response = await $fetch("/api/publish-story", {
-      method: "POST",
-      body: {
-        storyId: storyId.value,
-        nanoId: publicId,
-      },
-    });
 
-    if (response.success) {
-      storyData.value.published = true;
-      storyData.value.nano_id = publicId;
-      
-      toast.success("Story Published!", {
-        description: `Your story is now public. Share the link: ${window.location.origin}/published/${publicId}`,
-      });
+    const { data, error } = await $supabase
+      .from("stories")
+      .update({
+        is_published: true,
+        public_id: publicId,
+      })
+      .eq("id", storyId.value)
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
     }
+
+    if (story.value) {
+      story.value.is_published = true;
+      story.value.public_id = publicId;
+    }
+
+    // Invalidate and refetch the story query
+    await queryClient.invalidateQueries({ queryKey: ["story", storyId.value] });
+
+    toast.success("Story Published!", {
+      description: `Your story is now public. Share the link: ${window.location.origin}/published/${publicId}`,
+    });
   } catch (error) {
     console.error("Error publishing story:", error);
     toast.error("Failed to publish story");
@@ -391,9 +424,55 @@ const publishStory = async () => {
   }
 };
 
+const unpublishStory = async () => {
+  if (!story.value || publishingStory.value) return;
+
+  publishingStory.value = true;
+
+  try {
+    const { data, error } = await $supabase
+      .from("stories")
+      .update({
+        is_published: false,
+        public_id: null,
+      })
+      .eq("id", storyId.value)
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    if (story.value) {
+      story.value.is_published = false;
+      story.value.public_id = null;
+    }
+
+    // Invalidate and refetch the story query
+    await queryClient.invalidateQueries({ queryKey: ["story", storyId.value] });
+
+    toast.success("Story Unpublished!", {
+      description: "Your story is no longer public.",
+    });
+  } catch (error) {
+    console.error("Error unpublishing story:", error);
+    toast.error("Failed to unpublish story");
+  } finally {
+    publishingStory.value = false;
+  }
+};
+
+const openPublishedStory = () => {
+  if (!story.value?.public_id) return;
+  
+  const publishedUrl = `${window.location.origin}/published/${story.value.public_id}`;
+  window.open(publishedUrl, '_blank');
+};
+
 useHead(() => ({
-  title: storyData.value
-    ? `${storyData.value.title} - Story Canvas`
+  title: story.value
+    ? `${story.value.title} - Story Canvas`
     : "Story - Story Canvas",
 }));
 </script>

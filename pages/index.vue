@@ -19,9 +19,7 @@
     <!-- Main Content Area -->
     <div class="flex flex-1">
       <!-- Story Display Area -->
-      <div
-        class="flex-1 bg-slate-900 p-6 overflow-y-auto pb-40"
-      >
+      <div class="flex-1 p-6 overflow-y-auto pb-40">
         <!-- Input Mode -->
         <InputMode
           v-if="!currentStory"
@@ -31,10 +29,7 @@
         />
 
         <!-- Story Display -->
-        <StoryDisplay
-          v-else-if="currentStory"
-          :story-with-acts="currentStory"
-        />
+        <StoryDisplay v-else-if="currentStory" :story="currentStory" />
 
         <!-- Fallback for edge cases -->
         <div v-else class="flex items-center justify-center h-full">
@@ -44,7 +39,6 @@
           </div>
         </div>
       </div>
-
 
       <!-- Bottom Input Area -->
       <div
@@ -120,12 +114,7 @@ import { toast } from "vue-sonner";
 import type { StoryWithActs } from "~/types";
 
 const route = useRoute();
-const {
-  saveDraft,
-  updateDraft,
-  generateTitle,
-  setFailed,
-} = useStories();
+const { saveDraft, updateDraft, generateTitle, setFailed } = useStories();
 
 // Initialize all reactive refs with safe defaults
 const currentStory = ref<StoryWithActs | null>(null);
@@ -252,11 +241,10 @@ const editStory = () => {
     console.warn("Cannot edit story: no story ID");
     return;
   }
-  
+
   // Navigate to the dedicated story edit page
   navigateTo(`/story/${currentStoryId.value}`);
 };
-
 
 // Watch for input changes to auto-save drafts
 watch(

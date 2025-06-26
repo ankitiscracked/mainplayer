@@ -20,7 +20,7 @@
         <Loader2 class="h-8 w-8 animate-spin" />
       </div>
       
-      <div v-else-if="stories.length === 0" class="text-center py-16">
+      <div v-else-if="stories?.length === 0" class="text-center py-16">
         <div class="text-6xl mb-4">📚</div>
         <h3 class="text-xl font-medium mb-2 text-foreground">No stories yet</h3>
         <p class="text-muted-foreground mb-6">Start creating your first story to see it here</p>
@@ -31,7 +31,7 @@
       
       <div v-else class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card 
-          v-for="story in stories" 
+          v-for="story in stories || []" 
           :key="story.id"
           class="cursor-pointer hover:shadow-md transition-shadow duration-200"
           @click="openStory(story)"
@@ -80,32 +80,24 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Plus, Loader2, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 definePageMeta({
   middleware: 'auth'
 })
 
 const { getAllStories, deleteStory: deleteStoryFromDb } = useStories()
+const queryClient = useQueryClient()
 
-const stories = ref([])
-const loading = ref(true)
-
-const loadStories = async () => {
-  loading.value = true
-  try {
-    stories.value = await getAllStories()
-  } catch (error) {
-    console.error('Error loading stories:', error)
-    toast.error('Failed to load stories')
-  } finally {
-    loading.value = false
-  }
-}
+const { data: stories, isLoading: loading, error } = useQuery({
+  queryKey: ['stories'],
+  queryFn: getAllStories,
+  staleTime: 5 * 60 * 1000, // 5 minutes
+})
 
 const openStory = (story) => {
   // Always navigate to the story page for viewing/editing
@@ -117,7 +109,8 @@ const deleteStory = async (story) => {
   
   try {
     await deleteStoryFromDb(story.id)
-    stories.value = stories.value.filter(s => s.id !== story.id)
+    // Invalidate and refetch stories
+    queryClient.invalidateQueries({ queryKey: ['stories'] })
     toast.success('Story deleted successfully')
   } catch (error) {
     console.error('Error deleting story:', error)
@@ -156,7 +149,6 @@ const formatDate = (date) => {
   return new Date(date).toLocaleDateString()
 }
 
-onMounted(loadStories)
 
 useHead({
   title: "Stories - Story Canvas",

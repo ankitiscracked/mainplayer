@@ -11,10 +11,10 @@
       <div
         v-for="(act, index) in acts"
         :key="act.id || index"
-        class="space-y-3"
+        class="space-y-3 2xl:w-1/2 mx-auto xl:w-2/3"
       >
         <Card class="overflow-hidden relative">
-          <div class="w-full relative">
+          <div class="relative mx-auto">
             <img
               :src="act.image_url"
               :alt="`Act ${index + 1}`"
@@ -48,11 +48,10 @@ import { Card } from "@/components/ui/card";
 import type { StoryWithActs } from "~/types";
 
 const props = defineProps<{
-  storyWithActs: StoryWithActs;
+  story: StoryWithActs;
 }>();
 
-const story = computed(() => props.storyWithActs.story);
-const acts = computed(() => props.storyWithActs.acts);
+const acts = computed(() => props.story.acts);
 
 // Handle image loading errors
 const handleImageError = (event: Event) => {

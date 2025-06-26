@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import type { CharacterDescriptions } from "~/types";
+import { formatCharacterDescriptionsForPrompt } from './character-extraction';
 
 export async function generateImagesWithOpenAI(
   visualPrompts: string[],
@@ -38,7 +40,8 @@ export async function generateImagesWithOpenAI(
 
 export function createIndividualVisualPrompts(
   storyStructure: any,
-  theme: string
+  theme: string,
+  characterDescriptions?: CharacterDescriptions
 ): string[] {
   const themeStyles = {
     anime:
@@ -49,9 +52,11 @@ export function createIndividualVisualPrompts(
       "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
   };
 
+  const characterPrompt = characterDescriptions ? formatCharacterDescriptionsForPrompt(characterDescriptions) : '';
+
   return storyStructure.acts.map((act: any, index: number) => {
     return `${act.sceneDescription}. Visual style: ${
       themeStyles[theme as keyof typeof themeStyles]
-    }. Comic panel composition with space for text overlay. High quality, detailed artwork.`;
+    }. Comic panel composition with space for text overlay. High quality, detailed artwork.${characterPrompt}`;
   });
 }

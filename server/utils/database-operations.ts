@@ -1,4 +1,4 @@
-import { supabase } from "~/lib/supabase";
+import { supabaseAdmin } from "~/lib/supabase";
 import type { StoryAct, StoryRecord } from "~/types";
 
 function createNormalizedActs(acts: StoryAct[], storyId: string) {
@@ -15,13 +15,14 @@ export async function updateStoryStatus(
   storyId: string,
   status: "generating" | "completed" | "failed"
 ) {
-  const { error } = await supabase
+  const { error } = await supabaseAdmin
     .from("stories")
     .update({ status })
     .eq("id", storyId);
 
   if (error) {
     console.error(`Error updating story status to ${status}:`, error);
+    throw error;
   }
 }
 
@@ -30,8 +31,8 @@ export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
     const normalizedActs = createNormalizedActs(acts, storyId);
 
     // Delete existing acts and insert new ones
-    await supabase.from("story_acts").delete().eq("story_id", storyId);
-    const { error: actsError } = await supabase
+    await supabaseAdmin.from("story_acts").delete().eq("story_id", storyId);
+    const { error: actsError } = await supabaseAdmin
       .from("story_acts")
       .insert(normalizedActs);
 
@@ -40,6 +41,7 @@ export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
     }
   } catch (dbError) {
     console.error("Database error saving acts:", dbError);
+    throw dbError;
   }
 }
 
@@ -48,12 +50,13 @@ export async function createStoryWithoutActs(
 ): Promise<string> {
   try {
     // Create new story without acts
-    const { data: newStory, error: storyError } = await supabase
+    const { data: newStory, error: storyError } = await supabaseAdmin
       .from("stories")
       .insert({
         title: story.title,
         theme: story.theme,
         user_input: story.user_input,
+        character_descriptions: story.character_descriptions,
         status: "generating",
       })
       .select()
@@ -61,7 +64,7 @@ export async function createStoryWithoutActs(
 
     if (storyError) {
       console.error("Error creating new story:", storyError);
-      throw new Error("Failed to create story");
+      throw storyError;
     }
 
     return newStory.id;
@@ -77,12 +80,13 @@ export async function createStoryWithActs(
 ) {
   try {
     // Create new story
-    const { data: newStory, error: storyError } = await supabase
+    const { data: newStory, error: storyError } = await supabaseAdmin
       .from("stories")
       .insert({
         title: story.title,
         theme: story.theme,
         user_input: story.user_input,
+        character_descriptions: story.character_descriptions,
         status: "completed",
       })
       .select()
@@ -95,7 +99,7 @@ export async function createStoryWithActs(
 
     // Save acts for the new story
     const normalizedActs = createNormalizedActs(acts, newStory.id);
-    const { error: actsError } = await supabase
+    const { error: actsError } = await supabaseAdmin
       .from("story_acts")
       .insert(normalizedActs);
 

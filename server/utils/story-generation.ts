@@ -1,4 +1,10 @@
-import type { StoryAct, StoryStructure, ThemeStyles } from "~/types";
+import type {
+  StoryAct,
+  StoryStructure,
+  ThemeStyles,
+  CharacterDescriptions,
+} from "~/types";
+import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 
 export const themeStyles: ThemeStyles = {
   anime:
@@ -13,14 +19,15 @@ export function createStoryPrompt(input: string, theme: string) {
   const wordCount = input.split(" ").length;
   let suggestedChunks = "";
 
+  // Break into meaningful story chunks for coherent structure
   if (wordCount < 50) {
-    suggestedChunks = "Break this into 2-3 meaningful chunks.";
+    suggestedChunks = "Break this into 4-6 meaningful story chunks.";
   } else if (wordCount < 150) {
-    suggestedChunks = "Break this into 3-5 meaningful chunks.";
+    suggestedChunks = "Break this into 6-8 meaningful story chunks.";
   } else if (wordCount < 300) {
-    suggestedChunks = "Break this into 5-7 meaningful chunks.";
+    suggestedChunks = "Break this into 8-12 meaningful story chunks.";
   } else {
-    suggestedChunks = "Break this into 7-10 meaningful chunks.";
+    suggestedChunks = "Break this into 12-16 meaningful story chunks.";
   }
 
   return `You are a skilled storyteller. Take the following user input and transform it into a coherent, engaging story while preserving the original writing style, tone, and theme.
@@ -30,13 +37,15 @@ User Input:
 
 Instructions:
 1. Rewrite this input as a compelling story, maintaining the original voice and emotional tone
-2. ${suggestedChunks} Each chunk should represent a meaningful moment or scene in the story
-3. Each chunk should be substantial enough to stand alone but contribute to the overall narrative
+2. ${suggestedChunks} Each chunk should represent a meaningful part of the story that maintains coherent structure
+3. Break the story into logical narrative segments that flow naturally from one to the next
 4. Maintain narrative flow and coherence between chunks
 5. Preserve any specific details, emotions, or themes from the original input
 6. Don't add characters or plot elements that weren't implied in the original input
 
-The sceneDescription for each act should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted. Make each sceneDescription specific to that particular moment in the story.`;
+IMPORTANT: The "sceneDescription" should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted.
+
+Example sceneDescription: "A young woman with brown curly hair hesitantly reaches for an old wooden door handle, her face showing nervousness and anticipation, warm golden light spilling from behind the door"`;
 }
 
 export function createStorySchema() {
@@ -96,9 +105,13 @@ Each image should be a distinct moment but part of one cohesive narrative arc.
 
 export function createIndividualVisualPromptsForGemini(
   storyStructure: StoryStructure,
-  theme: string
+  theme: string,
+  characterDescriptions?: CharacterDescriptions
 ) {
   const totalPanels = storyStructure.acts.length;
+  const characterPrompt = characterDescriptions
+    ? formatCharacterDescriptionsForPrompt(characterDescriptions)
+    : "";
 
   return storyStructure.acts.map((act: StoryAct, index: number) => {
     return `${act.scene_description}
@@ -106,9 +119,8 @@ export function createIndividualVisualPromptsForGemini(
 Visual style: ${themeStyles[theme]}
 Comic panel composition with space for text overlay.
 Panel ${index + 1} of ${totalPanels}.
-
+${characterPrompt}
 Maintain visual consistency with other panels:
-- Character appearance and design (if applicable)
 - Color palette that reflects the emotional journey  
 - Setting/environment consistency where appropriate
 - Professional comic book quality

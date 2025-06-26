@@ -12,12 +12,12 @@
             <h1 class="text-xl font-bold text-foreground">
               {{ storyData.title }}
             </h1>
-            <p class="text-sm text-muted-foreground">{{ storyData.theme }} theme</p>
+            <p class="text-sm text-muted-foreground">
+              {{ storyData.theme }} theme
+            </p>
           </div>
         </div>
-        <div class="text-sm text-muted-foreground">
-          Public Story
-        </div>
+        <div class="text-sm text-muted-foreground">Public Story</div>
       </div>
     </div>
 
@@ -44,10 +44,7 @@
         </div>
 
         <!-- Story Display -->
-        <StoryDisplay
-          v-else-if="storyData"
-          :story-with-acts="storyData"
-        />
+        <StoryDisplay v-else-if="storyData" :story="storyData" />
       </div>
     </div>
   </div>
@@ -63,28 +60,39 @@ import type { StoryWithActs } from "~/types";
 
 // Use public layout to avoid sidebar
 definePageMeta({
-  layout: 'public'
+  layout: "public",
 });
 
 const route = useRoute();
-const nanoId = computed(() => route.params.id as string);
+const publicId = computed(() => route.params.id as string);
+const { $supabase } = useNuxtApp();
 
 const {
   data: storyData,
   isLoading: loading,
   error,
 } = useQuery({
-  queryKey: ["published-story", nanoId],
+  queryKey: ["published-story", publicId],
   queryFn: async (): Promise<StoryWithActs> => {
-    const response = await $fetch(`/api/published-story/${nanoId.value}`);
-    
-    if (!response.success || !response.data) {
-      throw new Error("Story not found");
+    const { data, error } = await $supabase
+      .from("stories")
+      .select(
+        `
+        *,
+        acts:story_acts(*)
+      `
+      )
+      .eq("is_published", true)
+      .eq("public_id", publicId.value)
+      .single();
+
+    if (error) {
+      throw error;
     }
 
-    return response.data;
+    return data;
   },
-  enabled: computed(() => !!nanoId.value),
+  enabled: () => !!publicId.value,
 });
 
 useHead(() => ({

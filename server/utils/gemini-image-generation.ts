@@ -1,8 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
+import type { CharacterDescriptions } from "~/types";
+import { formatCharacterDescriptionsForPrompt } from './character-extraction';
 
 export async function generateImagesWithGemini(
   visualPrompts: string[],
-  theme: string
+  theme: string,
+  characterDescriptions?: CharacterDescriptions
 ): Promise<string[]> {
   const config = useRuntimeConfig();
   const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
@@ -16,12 +19,14 @@ export async function generateImagesWithGemini(
       "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
   };
 
+  const characterPrompt = characterDescriptions ? formatCharacterDescriptionsForPrompt(characterDescriptions) : '';
+
   const imageGenerationPromises = visualPrompts.map(async (prompt) => {
     const enhancedPrompt = `
 ${prompt}
 
 Style: ${themeStyles[theme]}
-
+${characterPrompt}
 Requirements:
 - Comic book panel composition
 - High quality professional illustration
@@ -70,7 +75,8 @@ Requirements:
 
 export async function generateSingleImageWithGemini(
   prompt: string,
-  theme: string
+  theme: string,
+  characterDescriptions?: CharacterDescriptions
 ): Promise<string> {
   const config = useRuntimeConfig();
   const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
@@ -84,11 +90,13 @@ export async function generateSingleImageWithGemini(
       "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
   };
 
+  const characterPrompt = characterDescriptions ? formatCharacterDescriptionsForPrompt(characterDescriptions) : '';
+
   const enhancedPrompt = `
 ${prompt}
 
 Style: ${themeStyles[theme]}
-
+${characterPrompt}
 Requirements:
 - Comic book panel composition
 - High quality professional illustration

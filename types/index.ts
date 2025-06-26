@@ -1,6 +1,19 @@
 // Database and Story Types
 export type StoryStatus = "draft" | "generating" | "completed" | "failed";
 
+// Character Description Types
+export interface CharacterDescription {
+  name?: string;
+  appearance: string;
+  key_traits?: string[];
+  clothing?: string;
+}
+
+export interface CharacterDescriptions {
+  main_character?: CharacterDescription;
+  secondary_characters?: CharacterDescription[];
+}
+
 export interface StoryAct {
   id?: string;
   story_id: string;
@@ -13,12 +26,6 @@ export interface StoryAct {
   updated_at?: string;
 }
 
-export interface StoryPanel {
-  imageData: string;
-  imageUrl?: string;
-  description: string;
-}
-
 export interface StoryMetadata {
   totalActs: number;
   originalInput: string;
@@ -26,10 +33,9 @@ export interface StoryMetadata {
 }
 
 // Complete story with acts for API responses
-export interface StoryWithActs {
-  story: StoryRecord;
+export type StoryWithActs = StoryRecord & {
   acts: StoryAct[];
-}
+};
 
 export interface StoryRecord {
   id?: string;
@@ -37,9 +43,12 @@ export interface StoryRecord {
   theme: string;
   user_input: string;
   status: StoryStatus;
+  character_descriptions?: CharacterDescriptions;
   user_id?: string;
   created_at?: string;
   updated_at?: string;
+  is_published?: boolean;
+  public_id?: string;
 }
 
 // Supabase Database Schema

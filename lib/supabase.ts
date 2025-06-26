@@ -9,6 +9,12 @@ export const supabase = createClient<Database>(
   process.env.SUPABASE_ANON_KEY!
 )
 
+// Service role client (bypasses RLS for server operations)
+export const supabaseAdmin = createClient<Database>(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
 // Client-side composable
 export const useSupabaseClient = () => {
   const config = useRuntimeConfig()
