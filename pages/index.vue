@@ -17,7 +17,7 @@
     </div>
 
     <!-- Main Content Area -->
-    <div class="flex flex-1">
+    <div class="flex flex-1 xl:w-[70%] mx-auto">
       <!-- Story Display Area -->
       <div class="flex-1 p-6 overflow-y-auto pb-40">
         <!-- Input Mode -->
@@ -45,7 +45,7 @@
         class="fixed bottom-4 bg-transparent left-[var(--sidebar-width)] w-[calc(100vw-var(--sidebar-width))]"
       >
         <div
-          class="w-[70%] bg-white shadow-xs mx-auto border border-stone-200 rounded-md p-2"
+          class="xl:w-[70%] bg-white shadow-xs mx-auto border border-stone-200 rounded-md p-2"
         >
           <div class="flex-1 relative">
             <Textarea
@@ -68,13 +68,19 @@
                 <SelectValue placeholder="Mode" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="comic" class="text-xs">Comic Mode</SelectItem>
-                <SelectItem value="video" class="text-xs">Video Mode</SelectItem>
+                <SelectItem value="comic" class="text-xs"
+                  >Comic Mode</SelectItem
+                >
+                <SelectItem value="video" class="text-xs"
+                  >Video Mode</SelectItem
+                >
               </SelectContent>
             </Select>
             <div class="flex items-center gap-4">
               <Select v-model="selectedModel">
-                <SelectTrigger class="p-2 border-none hover:bg-stone-100 text-xs">
+                <SelectTrigger
+                  class="p-2 border-none hover:bg-stone-100 text-xs"
+                >
                   <SelectValue placeholder="Model" />
                 </SelectTrigger>
                 <SelectContent>

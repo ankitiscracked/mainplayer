@@ -1,15 +1,16 @@
 <template>
-  <Sidebar>
+  <Sidebar class="border-none bg-white p-4">
     <SidebarHeader>
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton @click="navigateTo('/')" size="lg">
-            <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <div
+              class="flex aspect-square size-8 items-center justify-center rounded-lg bg-white text-sidebar-primary-foreground"
+            >
               <div class="text-lg">🎨</div>
             </div>
             <div class="grid flex-1 text-left text-sm leading-tight">
-              <span class="truncate font-semibold">Story Canvas</span>
-              <span class="truncate text-xs">Create Visual Stories</span>
+              <span class="truncate font-semibold text-2xl">mainplayer</span>
             </div>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -17,7 +18,6 @@
     </SidebarHeader>
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>Navigation</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton @click="navigateTo('/')">
@@ -29,7 +29,9 @@
             <SidebarMenuButton @click="navigateTo('/stories')">
               <FileText class="size-4" />
               <span>Stories</span>
-              <SidebarMenuBadge v-if="storyCount > 0">{{ storyCount }}</SidebarMenuBadge>
+              <SidebarMenuBadge v-if="storyCount > 0">{{
+                storyCount
+              }}</SidebarMenuBadge>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -38,7 +40,10 @@
     <SidebarFooter>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton @click="handleSignOut" class="text-destructive hover:text-destructive hover:bg-destructive/10">
+          <SidebarMenuButton
+            @click="handleSignOut"
+            class="text-destructive hover:text-destructive hover:bg-destructive/10"
+          >
             <LogOut class="size-4" />
             <span>Sign Out</span>
           </SidebarMenuButton>
@@ -49,8 +54,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { computed } from "vue";
+import { useQuery } from "@tanstack/vue-query";
 import {
   Sidebar,
   SidebarContent,
@@ -62,38 +67,38 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-} from '@/components/ui/sidebar'
-import { Home, FileText, LogOut } from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
+} from "@/components/ui/sidebar";
+import { Home, FileText, LogOut } from "lucide-vue-next";
+import { toast } from "vue-sonner";
 
-const { getAllStories } = useStories()
-const { signOut, user } = useAuth()
+const { getAllStories } = useStories();
+const { signOut, user } = useAuth();
 
 const { data: stories } = useQuery({
-  queryKey: ['stories'],
+  queryKey: ["stories"],
   queryFn: getAllStories,
   enabled: computed(() => !!user.value),
-})
+});
 
-const storyCount = computed(() => stories.value?.length || 0)
+const storyCount = computed(() => stories.value?.length || 0);
 
 const handleSignOut = async () => {
   try {
-    await signOut()
-    toast.success('Signed out successfully')
+    await signOut();
+    toast.success("Signed out successfully");
   } catch (error) {
-    console.error('Sign out error:', error)
-    toast.error('Sign out failed', {
-      description: 'Please try again.'
-    })
+    console.error("Sign out error:", error);
+    toast.error("Sign out failed", {
+      description: "Please try again.",
+    });
   }
-}
+};
 
 // Expose refresh method for other components
 const refreshStories = () => {
   // Vue Query will handle refetching when needed
-}
+};
 
 // Expose refresh method for other components
-defineExpose({ refreshStories })
+defineExpose({ refreshStories });
 </script>

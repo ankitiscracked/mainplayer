@@ -1,40 +1,88 @@
 <template>
-  <div class="flex items-center justify-center h-full">
-    <div class="text-center max-w-2xl">
-      <div class="mb-8">
-        <h1 class="text-6xl font-bold mb-4">mainplayer</h1>
-        <p class="text-xl text-muted-foreground mb-8">
-          turn your life into a story
-        </p>
-      </div>
-      <h3 class="text-xl font-medium mb-2">Ready to Create Your Story</h3>
-      <p class="mb-8 text-muted-foreground">
-        Choose a theme and describe your story to get started
-      </p>
+  <div class="flex flex-col items-start justify-center h-full xl:[w-70%]">
+    <h3 class="text-xl font-medium mb-2">Let's create your story</h3>
+    <p class="mb-8 text-muted-foreground">
+      Choose a theme and describe your story to get started.
+    </p>
 
-      <!-- Theme Selector in Main Area -->
-      <div class="mb-8">
-        <h4 class="text-lg font-semibold mb-4">Choose Your Theme</h4>
-        <ThemeSelector
-          :selected-theme="selectedTheme"
-          @select="$emit('theme-selected', $event)"
-        />
+    <div class="mb-8">
+      <h4 class="text-xl font-semibold mb-4">
+        Start with one of these archetypes
+      </h4>
+      <div class="flex flex-wrap gap-8">
         <div
-          v-if="selectedTheme"
-          class="mt-4 p-3 border border-green-600 rounded-lg inline-block text-green-600"
+          v-for="(template, index) in storyTemplates"
+          :key="template.id"
+          class="flex flex-col items-center gap-2 w-36"
         >
-          <div class="flex items-center">
-            <CheckCircle class="w-4 h-4 mr-2" />
-            <span class="text-sm font-medium"
-              >{{ selectedTheme }} theme selected</span
-            >
-          </div>
+          <img
+            :src="`${r2_public_endpoint}/story_template_${index + 1}.png`"
+            alt="Archetype"
+            class="rounded-md"
+          />
+          <span class="text-xs text-stone-600">{{ template.name }}</span>
         </div>
       </div>
+    </div>
 
-      <!-- Visual Customization -->
-      <div class="mb-8 max-w-3xl mx-auto">
-        <VisualCustomization @update:visualStyles="handleVisualStylesUpdate" />
+    <Separator class="my-8 w-full" />
+
+    <div class="flex items-center justify-between mb-8 w-full">
+      <h3 class="text-xl font-semibold">Customize to your taste</h3>
+      <Button variant="outline" size="sm">Advanced</Button>
+    </div>
+
+    <div class="mb-8">
+      <h4 class="text-lg font-semibold mb-4">Choose your artistic style</h4>
+      <div class="flex flex-wrap gap-4">
+        <div
+          v-for="(style, index) in artisticStyles"
+          :key="style.id"
+          class="flex flex-col items-center gap-2 w-36"
+        >
+          <img
+            :src="`${r2_public_endpoint}/artistic_style_${index + 1}.png`"
+            alt="Archetype"
+            class="rounded-md"
+          />
+          <span class="text-xs text-stone-600">{{ style.name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-8">
+      <h4 class="text-lg font-semibold mb-4">Choose your mood</h4>
+      <div class="flex flex-wrap gap-4">
+        <div
+          v-for="(mood, index) in moods"
+          :key="mood.id"
+          class="flex flex-col items-center gap-2 w-36"
+        >
+          <img
+            :src="`${r2_public_endpoint}/mood_${index + 1}.png`"
+            alt="Mood"
+            class="rounded-md"
+          />
+          <span class="text-xs text-stone-600">{{ mood.name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-8">
+      <h4 class="text-lg font-semibold mb-4">Choose your setting</h4>
+      <div class="flex flex-wrap gap-4">
+        <div
+          v-for="(setting, index) in settings"
+          :key="setting.id"
+          class="flex flex-col items-center gap-2 w-36"
+        >
+          <img
+            :src="`${r2_public_endpoint}/setting_${index + 1}.png`"
+            alt="Setting"
+            class="rounded-md"
+          />
+          <span class="text-xs text-stone-600">{{ setting.name }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -44,6 +92,8 @@
 import { CheckCircle } from "lucide-vue-next";
 import ThemeSelector from "@/components/ThemeSelector.vue";
 import VisualCustomization from "@/components/VisualCustomization.vue";
+import { storyTemplates } from "@/lib/story-templates";
+import { artisticStyles, moods, settings } from "@/lib/story-options";
 
 defineProps({
   selectedTheme: {
@@ -53,6 +103,9 @@ defineProps({
 });
 
 const emit = defineEmits(["theme-selected", "visual-styles-updated"]);
+
+const r2_public_endpoint =
+  "https://pub-8c690a1a1aeb4b55ab6f9a4f3bcd90d2.r2.dev";
 
 const handleVisualStylesUpdate = (styles) => {
   emit("visual-styles-updated", styles);
