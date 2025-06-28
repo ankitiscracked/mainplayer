@@ -45,13 +45,14 @@ export interface StoryRecord {
   theme: string;
   user_input: string;
   status: StoryStatus;
-  story_mode?: 'comic' | 'video';
+  story_mode?: "comic" | "video";
   character_descriptions?: CharacterDescriptions;
   user_id?: string;
   created_at?: string;
   updated_at?: string;
   is_published?: boolean;
   public_id?: string;
+  base64_og_image?: string;
 }
 
 // Supabase Database Schema
@@ -77,7 +78,7 @@ export interface GenerateStoryRequest {
   theme: string;
   input: string;
   storyId?: string;
-  mode?: 'comic' | 'video';
+  mode?: "comic" | "video";
 }
 
 export interface GenerateStoryResponse extends StoryRecord {

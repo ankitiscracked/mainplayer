@@ -66,6 +66,7 @@ definePageMeta({
 const route = useRoute();
 const publicId = computed(() => route.params.id as string);
 const { $supabase } = useNuxtApp();
+const { user } = useAuth();
 
 const {
   data: storyData,
@@ -95,9 +96,33 @@ const {
   enabled: () => !!publicId.value,
 });
 
+const ogImageUrl = computed(() => {
+  if (!storyData.value) return "";
+  const title = storyData.value.title;
+  const userName = user.value?.user_metadata.name || "Anonymous";
+  const base64Image = storyData.value.base64_og_image;
+
+  return `/api/og-image?title=${title}&userName=${userName}&base64Image=${base64Image}`;
+});
+
+// Set up SEO meta tags and OG image
+useSeoMeta({
+  title: () => `${storyData.value?.title} - Shared Story`,
+  description: () =>
+    `${storyData.value?.theme} themed story: ${storyData.value?.user_input}`,
+  ogTitle: () => `${storyData.value?.title} - Shared Story`,
+  ogDescription: () =>
+    `${storyData.value?.theme} themed story: ${storyData.value?.user_input}`,
+  ogImage: () => storyData.value?.acts[0]?.image_url,
+  ogType: "article",
+  twitterCard: "summary_large_image",
+  twitterTitle: () => `${storyData.value?.title} - Shared Story`,
+  twitterDescription: () =>
+    `${storyData.value?.theme} themed story: ${storyData.value?.user_input}`,
+  twitterImage: () => storyData.value?.acts[0]?.image_url,
+});
+
 useHead(() => ({
-  title: storyData.value
-    ? `${storyData.value.title} - Shared Story`
-    : "Shared Story",
+  title: () => `${storyData.value?.title} - Shared Story`,
 }));
 </script>

@@ -5,10 +5,11 @@ import { formatCharacterDescriptionsForPrompt } from './character-extraction';
 export async function generateImagesWithGemini(
   visualPrompts: string[],
   theme: string,
-  characterDescriptions?: CharacterDescriptions
+  characterDescriptions?: CharacterDescriptions,
+  apiKey?: string
 ): Promise<string[]> {
-  const config = useRuntimeConfig();
-  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  const geminiApiKey = apiKey || useRuntimeConfig().geminiApiKey;
+  const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
   const themeStyles: Record<string, string> = {
     anime:
@@ -76,10 +77,11 @@ Requirements:
 export async function generateSingleImageWithGemini(
   prompt: string,
   theme: string,
-  characterDescriptions?: CharacterDescriptions
+  characterDescriptions?: CharacterDescriptions,
+  apiKey?: string
 ): Promise<string> {
-  const config = useRuntimeConfig();
-  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  const geminiApiKey = apiKey || useRuntimeConfig().geminiApiKey;
+  const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
   const themeStyles: Record<string, string> = {
     anime:

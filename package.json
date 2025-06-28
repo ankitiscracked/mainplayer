@@ -12,10 +12,12 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.832.0",
     "@google/genai": "^1.7.0",
+    "@nuxtjs/seo": "^3.1.0",
     "@supabase/auth-ui-shared": "^0.1.8",
     "@supabase/supabase-js": "^2.50.0",
     "@tailwindcss/vite": "^4.1.10",
     "@tanstack/vue-query": "^5.81.2",
+    "@vercel/og": "^0.6.8",
     "@vueuse/core": "^13.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

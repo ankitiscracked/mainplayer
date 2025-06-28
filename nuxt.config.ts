@@ -2,14 +2,15 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  ssr: false,
   compatibilityDate: "2025-05-15",
   devtools: { enabled: true },
-  ssr: false,
   modules: ["shadcn-nuxt"],
   shadcn: {
     prefix: "",
     componentDir: "./components/ui",
   },
+
   css: ["~/assets/css/main.css"],
   vite: {
     plugins: [tailwindcss()],

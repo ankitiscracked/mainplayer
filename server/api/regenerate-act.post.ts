@@ -4,6 +4,7 @@ import { uploadImageToR2, generateUniqueFileName } from '~/lib/r2'
 import { generateAndUploadVoiceover } from '~/lib/voiceover'
 import { supabase } from '~/lib/supabase'
 import { generateSingleImageWithGemini } from '~/server/utils/gemini-image-generation'
+import { getUserGeminiApiKey } from '~/server/utils/user-api-key'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -16,6 +17,16 @@ export default defineEventHandler(async (event) => {
         statusMessage: 'Act data and theme are required'
       })
     }
+
+    // Get auth token for user API key lookup
+    const authHeader = getHeader(event, 'authorization')
+    if (!authHeader) {
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Authorization header required'
+      })
+    }
+    const authToken = authHeader.replace('Bearer ', '')
 
     const config = useRuntimeConfig()
     
@@ -67,8 +78,9 @@ Generate exactly 1 image for this act.
         throw new Error('No image generated from OpenAI')
       }
     } else {
-      // Use Gemini for image generation
-      imageBytes = await generateSingleImageWithGemini(prompt, theme)
+      // Use Gemini for image generation with user's API key
+      const userApiKey = await getUserGeminiApiKey(authToken);
+      imageBytes = await generateSingleImageWithGemini(prompt, theme, undefined, userApiKey)
     }
       
     // Upload to R2 and generate voiceover if storyId and actIndex are provided

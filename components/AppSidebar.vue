@@ -34,6 +34,12 @@
               }}</SidebarMenuBadge>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton @click="navigateTo('/settings')">
+              <Settings class="size-4" />
+              <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
     </SidebarContent>
@@ -68,7 +74,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Home, FileText, LogOut } from "lucide-vue-next";
+import { Home, FileText, LogOut, Settings } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 
 const { getAllStories } = useStories();
