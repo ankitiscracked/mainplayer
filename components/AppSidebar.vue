@@ -1,13 +1,17 @@
 <template>
-  <Sidebar class="border-none bg-white p-4">
+  <Sidebar class="border-none bg-white p-4 rounded-lg">
     <SidebarHeader>
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton @click="navigateTo('/')" size="lg">
             <div
-              class="flex aspect-square size-8 items-center justify-center rounded-lg bg-white text-sidebar-primary-foreground"
+              class="flex aspect-square items-center justify-center rounded-lg bg-white text-sidebar-primary-foreground"
             >
-              <div class="text-lg">🎨</div>
+              <img
+                src="/assets/mainplayer_logo.png"
+                alt="mainplayer"
+                class="size-10 rounded-md"
+              />
             </div>
             <div class="grid flex-1 text-left text-sm leading-tight">
               <span class="truncate font-semibold text-2xl">mainplayer</span>

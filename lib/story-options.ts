@@ -4,11 +4,8 @@ export const artisticStyles = [
   { id: 3, name: "Watercolor" },
   { id: 4, name: "Sketchbook" },
   { id: 5, name: "Graphic Novel" },
-  { id: 6, name: "Pixel Art" },
-  { id: 7, name: "Surrealist" },
-  { id: 8, name: "3D Render" },
-  { id: 9, name: "Papercut Collage" },
-  { id: 10, name: "Oil Painting" },
+  { id: 6, name: "Surrealist" },
+  { id: 7, name: "Oil Painting" },
 ];
 
 export const moods = [

@@ -3,9 +3,9 @@ import tailwindcss from "@tailwindcss/vite";
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   ssr: false,
-  compatibilityDate: "2025-05-15",
+  compatibilityDate: "2024-09-19",
   devtools: { enabled: true },
-  modules: ["shadcn-nuxt"],
+  modules: ["shadcn-nuxt", "@nuxt/fonts"],
   shadcn: {
     prefix: "",
     componentDir: "./components/ui",
@@ -14,6 +14,21 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   vite: {
     plugins: [tailwindcss()],
+  },
+  fonts: {
+    defaults: {
+      weights: [400, 500, 600, 700, 800, 900],
+    },
+  },
+  nitro: {
+    preset: "cloudflare-module",
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true,
+    },
+    prerender: {
+      autoSubfolderIndex: false,
+    },
   },
   runtimeConfig: {
     geminiApiKey: process.env.GEMINI_API_KEY,

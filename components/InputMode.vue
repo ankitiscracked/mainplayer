@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-col items-start justify-center h-full xl:[w-70%]">
-    <h3 class="text-xl font-medium mb-2">Let's create your story</h3>
+    <h2 class="text-2xl font-bold text-foreground-">Let's create your story</h2>
     <p class="mb-8 text-muted-foreground">
       Choose a theme and describe your story to get started.
     </p>
 
     <div class="mb-8">
-      <h4 class="text-xl font-semibold mb-4">
+      <h4 class="text-xl font-medium mb-4">
         Start with one of these archetypes
       </h4>
       <div class="flex flex-wrap gap-8">
@@ -16,7 +16,7 @@
           class="flex flex-col items-center gap-2 w-36"
         >
           <img
-            :src="`${r2_public_endpoint}/story_template_${index + 1}.png`"
+            :src="`${archetype_images_endpoint}/template_${index + 1}.png`"
             alt="Archetype"
             class="rounded-md"
           />
@@ -33,16 +33,19 @@
     </div>
 
     <div class="mb-8">
-      <h4 class="text-lg font-semibold mb-4">Choose your artistic style</h4>
-      <div class="flex flex-wrap gap-4">
+      <h4 class="text-lg font-medium mb-4">Choose your artistic style</h4>
+      <div class="flex flex-wrap gap-8">
         <div
-          v-for="(style, index) in artisticStyles"
+          v-for="style in artisticStyles"
           :key="style.id"
-          class="flex flex-col items-center gap-2 w-36"
+          class="flex flex-col items-center gap-2 w-32"
         >
           <img
-            :src="`${r2_public_endpoint}/artistic_style_${index + 1}.png`"
-            alt="Archetype"
+            :src="`${story_options_images_endpoint}/artistic-styles/${style.name
+              .split(' ')
+              .join('_')
+              .toLowerCase()}.png`"
+            :alt="style.name"
             class="rounded-md"
           />
           <span class="text-xs text-stone-600">{{ style.name }}</span>
@@ -51,16 +54,19 @@
     </div>
 
     <div class="mb-8">
-      <h4 class="text-lg font-semibold mb-4">Choose your mood</h4>
-      <div class="flex flex-wrap gap-4">
+      <h4 class="text-lg font-medium mb-4">Choose your mood</h4>
+      <div class="flex flex-wrap gap-8">
         <div
-          v-for="(mood, index) in moods"
+          v-for="mood in moods"
           :key="mood.id"
-          class="flex flex-col items-center gap-2 w-36"
+          class="flex flex-col items-center gap-2 w-32"
         >
           <img
-            :src="`${r2_public_endpoint}/mood_${index + 1}.png`"
-            alt="Mood"
+            :src="`${story_options_images_endpoint}/moods/${mood.name
+              .split(' ')
+              .join('_')
+              .toLowerCase()}.png`"
+            :alt="mood.name"
             class="rounded-md"
           />
           <span class="text-xs text-stone-600">{{ mood.name }}</span>
@@ -69,16 +75,18 @@
     </div>
 
     <div class="mb-8">
-      <h4 class="text-lg font-semibold mb-4">Choose your setting</h4>
-      <div class="flex flex-wrap gap-4">
+      <h4 class="text-lg font-medium mb-4">Choose your setting</h4>
+      <div class="flex flex-wrap gap-8">
         <div
           v-for="(setting, index) in settings"
           :key="setting.id"
-          class="flex flex-col items-center gap-2 w-36"
+          class="flex flex-col items-center gap-2 w-32"
         >
           <img
-            :src="`${r2_public_endpoint}/setting_${index + 1}.png`"
-            alt="Setting"
+            :src="`${story_options_images_endpoint}/settings/setting_${
+              index + 1
+            }.png`"
+            :alt="setting.name"
             class="rounded-md"
           />
           <span class="text-xs text-stone-600">{{ setting.name }}</span>
@@ -104,8 +112,10 @@ defineProps({
 
 const emit = defineEmits(["theme-selected", "visual-styles-updated"]);
 
-const r2_public_endpoint =
+const archetype_images_endpoint =
   "https://pub-8c690a1a1aeb4b55ab6f9a4f3bcd90d2.r2.dev";
+const story_options_images_endpoint =
+  "https://pub-40bf8ac94b5440d5b9e31add3ffb4ad1.r2.dev";
 
 const handleVisualStylesUpdate = (styles) => {
   emit("visual-styles-updated", styles);
