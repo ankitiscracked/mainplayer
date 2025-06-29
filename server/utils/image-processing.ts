@@ -28,9 +28,13 @@ export async function processGeneratedImages(
         const base64Data = `data:image/png;base64,${imageBytes}`;
         imageUrl = await uploadImageToR2(base64Data, fileName);
         imageUrls.push(imageUrl);
-        
+
         // Generate voiceover
-        voiceoverUrl = await generateAndUploadVoiceover(actData.text, storyId, i);
+        voiceoverUrl = await generateAndUploadVoiceover(
+          actData.text,
+          storyId,
+          i
+        );
       } catch (uploadError) {
         console.error("Error uploading image to R2:", uploadError);
         // Continue with base64 data as fallback
@@ -71,13 +75,13 @@ export async function processOpenAIGeneratedImages(
     try {
       const fileName = generateUniqueFileName(storyId, i);
       const base64Data = `data:image/png;base64,${base64Image}`;
-      
+
       // Process image and voiceover concurrently
       const [uploadedImageUrl, uploadedVoiceoverUrl] = await Promise.all([
         uploadImageToR2(base64Data, fileName),
-        generateAndUploadVoiceover(actData.text, storyId, i)
+        generateAndUploadVoiceover(actData.text, storyId, i),
       ]);
-      
+
       imageUrl = uploadedImageUrl;
       voiceoverUrl = uploadedVoiceoverUrl;
 
@@ -110,4 +114,29 @@ export async function processOpenAIGeneratedImages(
   });
 
   return { acts, imageUrls };
+}
+
+export async function processImagesOnly(
+  base64Images: string[],
+  storyStructure: any,
+  storyId: string
+): Promise<{ imageUrls: string[] }> {
+  // Process all images concurrently
+  const uploadPromises = base64Images.map(async (base64Image, i) => {
+    if (i >= storyStructure.acts.length) return null;
+
+    try {
+      const fileName = generateUniqueFileName(storyId, i);
+      const base64Data = `data:image/png;base64,${base64Image}`;
+
+      // Upload image to R2
+      return await uploadImageToR2(base64Data, fileName);
+    } catch (uploadError) {
+      console.error("Error uploading image to R2:", uploadError);
+      throw uploadError;
+    }
+  });
+
+  const imageUrls = await Promise.all(uploadPromises);
+  return { imageUrls: imageUrls as string[] };
 }

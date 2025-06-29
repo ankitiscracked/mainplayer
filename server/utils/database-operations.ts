@@ -8,6 +8,7 @@ function createNormalizedActs(acts: StoryAct[], storyId: string) {
     text: act.text,
     scene_description: act.scene_description,
     image_url: act.image_url || undefined,
+    voiceover_url: act.voiceover_url || undefined,
     video_url: act.video_url || undefined,
   }));
 }
@@ -57,7 +58,7 @@ export async function createStoryWithoutActs(
         title: story.title,
         theme: story.theme,
         user_input: story.user_input,
-        story_mode: story.story_mode || 'comic',
+        story_mode: story.story_mode || "comic",
         character_descriptions: story.character_descriptions,
         status: "generating",
       })
@@ -88,7 +89,7 @@ export async function createStoryWithActs(
         title: story.title,
         theme: story.theme,
         user_input: story.user_input,
-        story_mode: story.story_mode || 'comic',
+        story_mode: story.story_mode || "comic",
         character_descriptions: story.character_descriptions,
         status: "completed",
       })
