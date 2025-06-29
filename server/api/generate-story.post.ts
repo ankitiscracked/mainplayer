@@ -41,14 +41,14 @@ export default defineEventHandler(async (event) => {
     }
 
     // Get auth token for user API key lookup
-    const authHeader = getHeader(event, 'authorization')
+    const authHeader = getHeader(event, "authorization");
     if (!authHeader) {
       throw createError({
         statusCode: 401,
-        statusMessage: 'Authorization header required'
-      })
+        statusMessage: "Authorization header required",
+      });
     }
-    const authToken = authHeader.replace('Bearer ', '')
+    const authToken = authHeader.replace("Bearer ", "");
 
     // Set story status to generating if storyId is provided
     if (storyId) {
@@ -59,7 +59,11 @@ export default defineEventHandler(async (event) => {
     const characterDescriptions: CharacterDescriptions =
       await extractCharacterDescriptions(input, authToken);
 
-    let storyStructure: StoryStructure = await getStoryStructure(input, theme, authToken);
+    let storyStructure: StoryStructure = await getStoryStructure(
+      input,
+      theme,
+      authToken
+    );
     let acts: StoryAct[] = [];
 
     // If no storyId provided, create story first to get an ID for R2 uploads
@@ -86,7 +90,7 @@ export default defineEventHandler(async (event) => {
 
       // Generate videos for all acts using Luma AI
       const videoResults = await generateVideosWithLuma(currentStoryId, acts);
-      
+
       // Update acts with video URLs
       acts = acts.map((act, index) => ({
         ...act,
@@ -103,7 +107,10 @@ export default defineEventHandler(async (event) => {
         );
 
         // Generate images using OpenAI
-        const base64Images = await generateImagesWithOpenAI(visualPrompts, theme);
+        const base64Images = await generateImagesWithOpenAI(
+          visualPrompts,
+          theme
+        );
 
         // Process generated images and upload to R2 (now we have a storyId)
         const processedImages = await processOpenAIGeneratedImages(
@@ -122,7 +129,7 @@ export default defineEventHandler(async (event) => {
 
         // Get user's API key for image generation
         const userApiKey = await getUserGeminiApiKey(authToken);
-        
+
         // Generate images using Gemini
         const base64Images = await generateImagesWithGemini(
           visualPrompts,
@@ -178,7 +185,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 });
-async function getStoryStructure(input: string, theme: string, authToken: string) {
+async function getStoryStructure(
+  input: string,
+  theme: string,
+  authToken: string
+) {
   const apiKey = await getUserGeminiApiKey(authToken);
   const ai = new GoogleGenAI({ apiKey });
 
