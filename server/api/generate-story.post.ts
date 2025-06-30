@@ -37,9 +37,7 @@ const storyPayload = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const result = await readValidatedBody(event, (body) =>
-    storyPayload.safeParse(body)
-  );
+  const result = await readValidatedBody(event, storyPayload.safeParse);
 
   if (!result.success) {
     console.log(result.error);
@@ -62,8 +60,6 @@ export default defineEventHandler(async (event) => {
   let currentStoryId = storyId;
 
   try {
-    const authToken = event.context.authToken;
-
     // Set story status to generating if storyId is provided
     if (storyId) {
       await updateStoryStatus(storyId, "generating");
@@ -92,16 +88,20 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const geminiApiKey = await getUserGeminiApiKey(event);
+    const geminiApiKey = await getUserGeminiApiKey(event.context.user.id);
     // Extract character descriptions for consistent visuals
     const characterDescriptions: CharacterDescriptions =
-      await extractCharacterDescriptions(input, authToken);
+      await extractCharacterDescriptions(input, geminiApiKey);
+
+    console.log("fetched character descriptions");
 
     let storyStructure: StoryStructure = await getStoryStructure(
       input,
       theme,
       geminiApiKey
     );
+
+    console.log("fetched story structure");
 
     let acts: StoryAct[] = [];
 
@@ -124,17 +124,19 @@ export default defineEventHandler(async (event) => {
       );
     }
 
+    console.log("generated acts");
+
     // Update story with acts and set to completed
     await updateStoryStatus(currentStoryId, "completed");
-    await saveStoryActs(currentStoryId, acts);
+    const savedActs = await saveStoryActs(currentStoryId, acts);
 
     // Run transcription in background for acts with voiceover URLs
-    event.waitUntil(transcribeStoryActs(acts, event));
+    event.waitUntil(transcribeStoryActs(savedActs!, event));
 
     const story = createStory(input, theme, mode, characterDescriptions);
     return {
       ...story,
-      acts: acts,
+      acts: savedActs!,
     } as StoryWithActs;
   } catch (error) {
     console.error("Story generation error:", error);

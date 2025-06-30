@@ -1,9 +1,7 @@
 import { decrypt } from "~/utils/encryption";
 import { supabaseAdmin as supabase } from "~/lib/supabase";
 
-export async function getUserGeminiApiKey(event: any): Promise<string> {
-  const userId = event.context.user.id;
-
+export async function getUserGeminiApiKey(userId: string): Promise<string> {
   const { data: settings, error } = await supabase
     .from("user_settings")
     .select("encrypted_gemini_api_key")

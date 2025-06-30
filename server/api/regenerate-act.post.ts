@@ -69,6 +69,7 @@ Requirements:
 Generate exactly 1 image for this act.
 `;
 
+    const geminiApiKey = await getUserGeminiApiKey(event.context.user.id);
     let imageBytes: string;
 
     if (model === "openai") {
@@ -90,13 +91,12 @@ Generate exactly 1 image for this act.
         throw new Error("No image generated from OpenAI");
       }
     } else {
-      const userApiKey = await getUserGeminiApiKey(event);
       // Use Gemini for image generation with user's API key
       imageBytes = await generateSingleImage(
         prompt,
         theme,
         undefined,
-        userApiKey
+        geminiApiKey
       );
     }
 
@@ -111,7 +111,7 @@ Generate exactly 1 image for this act.
         // Process image and voiceover concurrently
         const [uploadedImageUrl, uploadedVoiceoverUrl] = await Promise.all([
           uploadImageToR2(base64Data, fileName),
-          generateAndUploadVoiceover(act.text, storyId, actIndex),
+          generateAndUploadVoiceover(act.text, storyId, actIndex, geminiApiKey),
         ]);
 
         imageUrl = uploadedImageUrl;

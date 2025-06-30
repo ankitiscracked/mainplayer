@@ -26,9 +26,10 @@
 	 * databases, object storage, AI inference, real-time communication and more.
 	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
 	 */
-	 "ai": {
-		"binding": "AI"
-	 }
+	"ai": {
+		"binding": "AI",
+		"experimental_remote": true
+	}
 
 	/**
 	 * Environment Variables

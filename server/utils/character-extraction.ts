@@ -1,19 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import type { CharacterDescriptions } from "~/types";
-import { getUserGeminiApiKey } from "./user-api-key";
 
 export async function extractCharacterDescriptions(
   userInput: string,
-  authToken?: string
+  apiKey: string
 ): Promise<CharacterDescriptions> {
-  // Get API key - either from user settings or fallback to env
-  let apiKey: string;
-  if (authToken) {
-    apiKey = await getUserGeminiApiKey(authToken);
-  } else {
-    apiKey = process.env.GEMINI_API_KEY || "";
-  }
-  
   const genAI = new GoogleGenAI({ apiKey });
   const prompt = `Analyze the following story input and extract character descriptions for visual consistency across comic panels.
 

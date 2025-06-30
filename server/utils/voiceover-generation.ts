@@ -49,10 +49,12 @@ function createWavBuffer(
   return Buffer.concat([header, pcmData]);
 }
 
-export const generateVoiceover = async (text: string): Promise<Buffer> => {
+export const generateVoiceover = async (
+  text: string,
+  geminiApiKey: string
+): Promise<Buffer> => {
   try {
-    const config = useRuntimeConfig();
-    const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+    const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash-preview-tts",
@@ -85,9 +87,10 @@ export const generateVoiceover = async (text: string): Promise<Buffer> => {
 export const generateAndUploadVoiceover = async (
   text: string,
   storyId: string,
-  actIndex: number
+  actIndex: number,
+  geminiApiKey: string
 ): Promise<string> => {
-  const audioBuffer = await generateVoiceover(text);
+  const audioBuffer = await generateVoiceover(text, geminiApiKey);
   const fileName = generateVoiceoverFileName(storyId, actIndex);
   const voiceoverUrl = await uploadVoiceoverToR2(audioBuffer, fileName);
 

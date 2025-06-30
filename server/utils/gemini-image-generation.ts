@@ -1,7 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
+import { GenerateContentResponse, GoogleGenAI } from "@google/genai";
 import type { CharacterDescriptions } from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { Modality } from "@google/genai";
+import _ from "lodash";
 
 interface ImageGenerationRequest {
   model: string;
@@ -74,14 +75,18 @@ function createImageGenerationRequest(
   };
 }
 
-function extractImageDataFromResponse(response: any): string {
-  const imageParts = response.parts?.filter((part: any) => part.image);
-  if (imageParts && imageParts.length > 0) {
-    const imageData = imageParts[0].image?.data;
+function extractImageDataFromResponse(
+  response: GenerateContentResponse
+): string {
+  const imageParts = response.candidates?.[0]?.content?.parts?.filter(
+    (part) => part.inlineData
+  );
+  if (imageParts && !_.isEmpty(imageParts)) {
+    const imageData = imageParts[0].inlineData?.data;
     if (imageData) {
       return imageData;
     } else {
-      throw new Error("No image data in response");
+      throw new Error("No image data in the image part");
     }
   } else {
     throw new Error("No image generated in response");

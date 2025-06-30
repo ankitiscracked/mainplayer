@@ -17,6 +17,10 @@ export interface CharacterDescriptions {
   secondary_characters?: CharacterDescription[];
 }
 
+export interface Transcript {
+  vtt: string;
+}
+
 export interface StoryAct {
   id?: string;
   story_id: string;
@@ -27,7 +31,7 @@ export interface StoryAct {
   image_url?: string; // R2 URL
   voiceover_url?: string; // R2 URL for voiceover
   video_url?: string; // R2 URL for video
-  transcript?: string; // Transcribed text from voiceover
+  transcript?: Transcript; // Transcribed text from voiceover
   created_at?: string;
   updated_at?: string;
 }
@@ -101,10 +105,10 @@ export interface StoryStructure {
 }
 
 export interface StoryInputs {
-  storyTemplateId: string | null | undefined;
+  storyTemplateId: number | null | undefined;
   artisticStyle: string | null | undefined;
   mood: string | null | undefined;
-  setting: string | null | undefined;
+  setting: string | null | undefined | null;
 }
 
 export type StoryTemplate = (typeof storyTemplates)[number];

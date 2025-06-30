@@ -34,13 +34,16 @@ export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
 
     // Delete existing acts and insert new ones
     await supabaseAdmin.from("story_acts").delete().eq("story_id", storyId);
-    const { error: actsError } = await supabaseAdmin
+    const { data, error: actsError } = await supabaseAdmin
       .from("story_acts")
-      .insert(normalizedActs);
+      .insert(normalizedActs)
+      .select();
 
     if (actsError) {
       console.error("Error saving story acts:", actsError);
     }
+
+    return data;
   } catch (dbError) {
     console.error("Database error saving acts:", dbError);
     throw dbError;

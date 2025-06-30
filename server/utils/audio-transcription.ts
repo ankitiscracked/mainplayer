@@ -5,9 +5,10 @@ export async function transcribeStoryActs(
   acts: StoryAct[],
   event: any
 ): Promise<void> {
+  console.log("transcribing story acts");
   try {
     // Filter acts that have voiceover URLs
-    const actsWithVoiceover = acts.filter((act) => act.voiceover_url && act.id);
+    const actsWithVoiceover = acts.filter((act) => act.voiceover_url);
 
     if (actsWithVoiceover.length === 0) {
       console.log("No acts with voiceover URLs found for transcription");
@@ -48,7 +49,7 @@ export async function transcribeStoryActs(
     });
 
     await Promise.all(transcriptionPromises);
-    console.log("All transcriptions completed");
+    console.log("all transcriptions completed");
   } catch (error) {
     console.error("Error in transcribeStoryActs:", error);
   }
@@ -71,11 +72,7 @@ export async function transcribeAudio(
       audio: audioBase64,
     });
 
-    if (response && response.text) {
-      return response.text;
-    }
-
-    return null;
+    return response;
   } catch (error) {
     console.error("Error calling Cloudflare AI for transcription:", error);
     return null;

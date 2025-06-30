@@ -53,14 +53,21 @@ export async function generateImageActs(
     templateData
   );
 
+  console.log("generated images");
+
   // Process generated images and upload to R2 (images only)
   const imageUrls = await saveImagesToR2(base64Images, storyStructure, storyId);
+
+  console.log("saved images to R2");
 
   // Generate voiceovers for all acts
   const voiceoverUrls = await generateAndSaveVoiceovers(
     storyStructure.acts,
-    storyId
+    storyId,
+    geminiApiKey
   );
+
+  console.log("saved voiceovers to R2");
 
   return storyStructure.acts.map((act, index) => {
     return {
@@ -73,12 +80,13 @@ export async function generateImageActs(
 
 export async function generateAndSaveVoiceovers(
   acts: StoryAct[],
-  storyId: string
+  storyId: string,
+  geminiApiKey: string
 ): Promise<string[]> {
   // Generate voiceovers for all acts concurrently
   const voiceoverPromises = acts.map(async (act, index) => {
     try {
-      const voiceover = await generateVoiceover(act.text);
+      const voiceover = await generateVoiceover(act.text, geminiApiKey);
       const fileName = generateVoiceoverFileName(storyId, index);
       const voiceoverUrl = await uploadVoiceoverToR2(voiceover, fileName);
       return voiceoverUrl;

@@ -204,7 +204,7 @@ const clearTemplate = () => {
 // Build and emit the selection payload
 const emitSelection = () => {
   const payload = {
-    storyTemplateId: selectedTemplate.value?.id.toString(),
+    storyTemplateId: selectedTemplate.value?.id,
     artisticStyle: selectedArtisticStyle.value?.name,
     mood: selectedMood.value?.name,
     setting: selectedSetting.value?.name,
