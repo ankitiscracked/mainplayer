@@ -23,21 +23,11 @@
         <!-- Input Mode -->
         <InputMode
           v-if="!currentStory"
-          :selected-theme="selectedTheme"
-          @theme-selected="selectedTheme = $event"
-          @visual-styles-updated="visualStyles = $event"
+          @selection-changed="handleSelectionChange"
         />
 
         <!-- Story Display -->
         <StoryDisplay v-else-if="currentStory" :story="currentStory" />
-
-        <!-- Fallback for edge cases -->
-        <div v-else class="flex items-center justify-center h-full">
-          <div class="text-center text-muted-foreground">
-            <div class="text-4xl mb-4">⚠️</div>
-            <p>Something went wrong. Please try refreshing the page.</p>
-          </div>
-        </div>
       </div>
 
       <!-- Bottom Input Area -->
@@ -51,8 +41,6 @@
             <Textarea
               v-model="userInput"
               placeholder="Describe what you're feeling or what's happening in your life right now..."
-              @focus="isInputFocused = true"
-              @blur="isInputFocused = false"
               class="border-none shadow-none resize-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
             <div
@@ -77,36 +65,25 @@
               </SelectContent>
             </Select>
             <div class="flex items-center gap-4">
-              <Select v-model="selectedModel">
-                <SelectTrigger
-                  class="p-2 border-none hover:bg-stone-100 text-xs"
-                >
-                  <SelectValue placeholder="Model" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gemini" class="text-xs">Gemini</SelectItem>
-                  <SelectItem value="openai" class="text-xs">OpenAI</SelectItem>
-                </SelectContent>
-              </Select>
               <Button
-                :disabled="!canGenerate"
+                :disabled="!canGenerate || loading"
                 @click="generateStory"
                 variant="outline"
                 size="icon"
                 class="flex items-center rounded-lg cursor-pointer"
               >
                 <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
-                <SendHorizonal />
+                <SendHorizonal v-else />
               </Button>
             </div>
           </div>
         </div>
         <div
-          v-if="!selectedTheme && userInput && userInput.length > 0"
+          v-if="!hasValidSelection && userInput && userInput.length > 0"
           class="mt-2 text-sm text-orange-600 flex items-center"
         >
           <AlertTriangle class="w-4 h-4 mr-1" />
-          Please select a theme first
+          Please select a story template or customize your style options
         </div>
       </div>
     </div>
@@ -126,27 +103,23 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, Loader2, SendHorizonal } from "lucide-vue-next";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import type { StoryWithActs } from "~/types";
-
-const route = useRoute();
-const { saveDraft, updateDraft, generateTitle, setFailed } = useStories();
+import type { StoryInputs, StoryWithActs } from "~/types";
 
 // Initialize all reactive refs with safe defaults
 const currentStory = ref<StoryWithActs | null>(null);
-const selectedTheme = ref("");
-const selectedModel = ref("gemini");
 const selectedMode = ref("comic");
 const userInput = ref("");
 const loading = ref(false);
-const isInputFocused = ref(false);
 const appMode = ref<"input" | "viewing">("input");
-const currentStoryId = ref<string | null>(null);
-const visualStyles = ref({
-  artMovement: null,
-  artTechnique: null,
-  styleCategory: null,
+const { session } = useAuth();
+
+const storySelection = ref<StoryInputs>({
+  storyTemplateId: null,
+  artisticStyle: null,
+  mood: null,
+  setting: null,
 });
 
 // Ensure reactive references are properly initialized
@@ -158,11 +131,19 @@ watch(
   { deep: true }
 );
 
+const hasValidSelection = computed(() => {
+  return (
+    storySelection.value.storyTemplateId ||
+    storySelection.value.artisticStyle ||
+    storySelection.value.mood ||
+    storySelection.value.setting
+  );
+});
+
 const canGenerate = computed(() => {
   try {
     return (
-      selectedTheme.value &&
-      selectedModel.value &&
+      hasValidSelection.value &&
       userInput.value &&
       userInput.value.trim().length > 10
     );
@@ -172,20 +153,10 @@ const canGenerate = computed(() => {
   }
 });
 
-// Load story if coming from drafts
-onMounted(async () => {
-  try {
-    if (route.query.draft) {
-      const draftId = route.query.draft?.toString() || "";
-      console.log("Loading draft with ID:", draftId);
-
-      // Redirect to story edit page
-      navigateTo(`/story/${draftId}`);
-    }
-  } catch (error) {
-    console.error("Error loading draft:", error);
-  }
-});
+// Handle selection changes from InputMode component
+const handleSelectionChange = (selection: StoryInputs) => {
+  storySelection.value = selection;
+};
 
 const generateStory = async () => {
   if (!canGenerate.value) return;
@@ -193,24 +164,15 @@ const generateStory = async () => {
   loading.value = true;
 
   try {
-    // Auto-save as draft before generating
-    if (!currentStoryId.value) {
-      const title = generateTitle(userInput.value);
-      currentStoryId.value = await saveDraft(
-        title,
-        selectedTheme.value,
-        userInput.value
-      );
-    }
-
     const story = await $fetch("/api/generate-story", {
       method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.value?.access_token}`,
+        "Content-Type": "application/json",
+      },
       body: {
-        theme: selectedTheme.value,
+        ...storySelection.value,
         input: userInput.value.trim(),
-        storyId: currentStoryId.value,
-        visualStyles: visualStyles.value,
-        model: selectedModel.value,
         mode: selectedMode.value,
       },
     });
@@ -224,15 +186,6 @@ const generateStory = async () => {
   } catch (error) {
     console.error("Generation failed:", error);
 
-    // Mark story as failed
-    if (currentStoryId.value) {
-      try {
-        await setFailed(currentStoryId.value);
-      } catch (dbError) {
-        console.error("Error updating story status:", dbError);
-      }
-    }
-
     toast.error("Generation Failed", {
       description: "Please try again.",
     });
@@ -245,52 +198,23 @@ const resetStory = () => {
   currentStory.value = null;
   userInput.value = "";
   appMode.value = "input";
-  currentStoryId.value = null;
-  visualStyles.value = {
-    artMovement: null,
-    artTechnique: null,
-    styleCategory: null,
+  storySelection.value = {
+    storyTemplateId: null,
+    artisticStyle: null,
+    mood: null,
+    setting: null,
   };
-  // Clear query params
-  navigateTo("/");
 };
 
 const editStory = () => {
-  if (!currentStoryId.value) {
+  if (!currentStory.value?.id) {
     console.warn("Cannot edit story: no story ID");
     return;
   }
 
   // Navigate to the dedicated story edit page
-  navigateTo(`/story/${currentStoryId.value}`);
+  navigateTo(`/story/${currentStory.value.id}`);
 };
-
-// Watch for input changes to auto-save drafts
-watch(
-  [userInput, selectedTheme],
-  async () => {
-    if (
-      userInput.value &&
-      userInput.value.trim().length > 10 &&
-      selectedTheme.value
-    ) {
-      if (currentStoryId.value) {
-        await updateDraft(currentStoryId.value, {
-          user_input: userInput.value,
-          theme: selectedTheme.value,
-        });
-      } else {
-        const title = generateTitle(userInput.value);
-        currentStoryId.value = await saveDraft(
-          title,
-          selectedTheme.value,
-          userInput.value
-        );
-      }
-    }
-  },
-  { debounce: 1000 }
-);
 
 useHead({
   title: "mainplayer - turn your life into a story",

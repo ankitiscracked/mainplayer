@@ -2,15 +2,16 @@ import { createClient } from '@supabase/supabase-js'
 
 export default defineEventHandler(async (event) => {
   try {
-    const authHeader = getHeader(event, 'authorization')
-    if (!authHeader) {
+    // Get user from middleware context
+    const user = event.context.user
+    const token = event.context.authToken
+    
+    if (!user || !token) {
       throw createError({
         statusCode: 401,
-        statusMessage: 'Authorization header required'
+        statusMessage: 'Authentication required'
       })
     }
-
-    const token = authHeader.replace('Bearer ', '')
     const supabaseUrl = process.env.SUPABASE_URL
     const supabaseKey = process.env.SUPABASE_ANON_KEY
 
@@ -29,14 +30,7 @@ export default defineEventHandler(async (event) => {
       }
     })
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
-    
-    if (userError || !user) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Invalid token'
-      })
-    }
+    // User is already validated by middleware
 
     const { data: settings, error } = await supabase
       .from('user_settings')

@@ -1,138 +1,117 @@
-import type {
-  StoryAct,
-  StoryStructure,
-  ThemeStyles,
-  CharacterDescriptions,
-} from "~/types";
-import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
+import { createError } from "h3";
+import { supabaseAdmin } from "~/lib/supabase";
+import { generateVoiceover } from "./voiceover-generation";
+import { generateUniqueFileName, uploadImageToR2 } from "~/lib/r2";
+import { CharacterDescriptions, StoryAct, StoryStructure } from "~/types";
+import { generateImages } from "./gemini-image-generation";
+import { generateVideosWithLuma } from "./luma-video-generation";
+import { createIndividualImagePrompts } from "./story-preparation";
+import { generateVoiceoverFileName, uploadVoiceoverToR2 } from "~/lib/r2";
 
-export const themeStyles: ThemeStyles = {
-  anime:
-    "Japanese anime style with expressive characters, vibrant colors, and dynamic poses",
-  cinematic:
-    "Cinematic movie style with dramatic lighting, realistic proportions, and film-like composition",
-  abstract:
-    "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
-};
-
-export function createStoryPrompt(input: string, theme: string) {
-  const wordCount = input.split(" ").length;
-  let suggestedChunks = "";
-
-  // Break into meaningful story chunks for coherent structure
-  if (wordCount < 50) {
-    suggestedChunks = "Break this into 4-6 meaningful story chunks.";
-  } else if (wordCount < 150) {
-    suggestedChunks = "Break this into 6-8 meaningful story chunks.";
-  } else if (wordCount < 300) {
-    suggestedChunks = "Break this into 8-12 meaningful story chunks.";
-  } else {
-    suggestedChunks = "Break this into 12-16 meaningful story chunks.";
-  }
-
-  return `You are a skilled storyteller. Take the following user input and transform it into a coherent, engaging story while preserving the original writing style, tone, and theme.
-
-User Input:
-"${input}"
-
-Instructions:
-1. Rewrite this input as a compelling story, maintaining the original voice and emotional tone
-2. ${suggestedChunks} Each chunk should represent a meaningful part of the story that maintains coherent structure
-3. Break the story into logical narrative segments that flow naturally from one to the next
-4. Maintain narrative flow and coherence between chunks
-5. Preserve any specific details, emotions, or themes from the original input
-6. Don't add characters or plot elements that weren't implied in the original input
-
-IMPORTANT: The "sceneDescription" should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted.
-
-Example sceneDescription: "A young woman with brown curly hair hesitantly reaches for an old wooden door handle, her face showing nervousness and anticipation, warm golden light spilling from behind the door"`;
-}
-
-export function createStorySchema() {
-  return {
-    type: "object" as const,
-    properties: {
-      acts: {
-        type: "array" as const,
-        items: {
-          type: "object" as const,
-          properties: {
-            act_number: { type: "integer" as const },
-            text: { type: "string" as const },
-            scene_description: { type: "string" as const },
-          },
-          required: ["act_number", "text", "scene_description"],
-          propertyOrdering: ["act_number", "text", "scene_description"],
-        },
-      },
-    },
-    required: ["acts"],
-  };
-}
-
-export function createVisualPrompts(
+export async function generateVideoActs(
   storyStructure: StoryStructure,
-  theme: string
-) {
-  const totalPanels = storyStructure.acts.length;
-  const visualPrompts = storyStructure.acts.map(
-    (act: StoryAct, index: number) => {
-      return `${act.scene_description} Visual style: ${
-        themeStyles[theme]
-      }. Comic panel composition with space for text overlay. Panel ${
-        index + 1
-      } of ${totalPanels}.`;
-    }
-  );
+  storyId: string
+): Promise<StoryAct[]> {
+  // Set up acts with story structure
+  const acts = storyStructure.acts.map((act, index) => ({
+    ...act,
+    story_id: storyId,
+    act_number: index + 1,
+  }));
 
-  return `
-Create ${totalPanels} cohesive images for a visual story based on these narrative segments:
+  // Generate videos for all acts using Luma AI
+  const videoResults = await generateVideosWithLuma(storyId, acts);
 
-${visualPrompts.map((p: string, i: number) => `${i + 1}. ${p}`).join("\n\n")}
-
-Maintain consistent visual elements throughout all ${totalPanels} panels:
-- Character appearance and design (if applicable)
-- Color palette that reflects the emotional journey
-- Setting/environment consistency where appropriate
-- ${themeStyles[theme]}
-- Comic book panel composition
-- Space for text overlays in each panel
-- Visual flow from panel to panel
-
-Each image should be a distinct moment but part of one cohesive narrative arc.
-`;
+  // Update acts with video URLs
+  return acts.map((act, index) => ({
+    ...act,
+    video_url: videoResults[index]?.videoUrl,
+  }));
 }
 
-export function createIndividualVisualPromptsForGemini(
+export async function generateImageActs(
   storyStructure: StoryStructure,
   theme: string,
-  characterDescriptions?: CharacterDescriptions
-) {
-  const totalPanels = storyStructure.acts.length;
-  const characterPrompt = characterDescriptions
-    ? formatCharacterDescriptionsForPrompt(characterDescriptions)
-    : "";
+  characterDescriptions: CharacterDescriptions,
+  geminiApiKey: string,
+  storyId: string,
+  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+): Promise<StoryAct[]> {
+  // Create image prompts for each act
+  const imagePrompts = createIndividualImagePrompts(
+    storyStructure,
+    theme,
+    characterDescriptions
+  );
 
-  return storyStructure.acts.map((act: StoryAct, index: number) => {
-    return `${act.scene_description}
+  // Generate images using Gemini
+  const base64Images = await generateImages(
+    imagePrompts,
+    theme,
+    characterDescriptions,
+    geminiApiKey,
+    templateData
+  );
 
-Visual style: ${themeStyles[theme]}
-Comic panel composition with space for text overlay.
-Panel ${index + 1} of ${totalPanels}.
-${characterPrompt}
-Maintain visual consistency with other panels:
-- Color palette that reflects the emotional journey  
-- Setting/environment consistency where appropriate
-- Professional comic book quality
-- Clear visual storytelling for this specific moment`;
+  // Process generated images and upload to R2 (images only)
+  const imageUrls = await saveImagesToR2(base64Images, storyStructure, storyId);
+
+  // Generate voiceovers for all acts
+  const voiceoverUrls = await generateAndSaveVoiceovers(
+    storyStructure.acts,
+    storyId
+  );
+
+  return storyStructure.acts.map((act, index) => {
+    return {
+      ...act,
+      image_url: imageUrls.imageUrls[index],
+      voiceover_url: voiceoverUrls[index],
+    };
   });
 }
 
-export function generateTitle(input: string): string {
-  const words = input.split(" ").slice(0, 3);
-  return (
-    words
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ") + " Story"
-  );
+export async function generateAndSaveVoiceovers(
+  acts: StoryAct[],
+  storyId: string
+): Promise<string[]> {
+  // Generate voiceovers for all acts concurrently
+  const voiceoverPromises = acts.map(async (act, index) => {
+    try {
+      const voiceover = await generateVoiceover(act.text);
+      const fileName = generateVoiceoverFileName(storyId, index);
+      const voiceoverUrl = await uploadVoiceoverToR2(voiceover, fileName);
+      return voiceoverUrl;
+    } catch (error) {
+      console.error(`Error generating voiceover for act ${index}:`, error);
+      throw error;
+    }
+  });
+
+  return (await Promise.all(voiceoverPromises)) as string[];
+}
+
+async function saveImagesToR2(
+  base64Images: string[],
+  storyStructure: any,
+  storyId: string
+): Promise<{ imageUrls: string[] }> {
+  // Process all images concurrently
+  const uploadPromises = base64Images.map(async (base64Image, i) => {
+    if (i >= storyStructure.acts.length) return null;
+
+    try {
+      const fileName = generateUniqueFileName(storyId, i);
+      const base64Data = `data:image/png;base64,${base64Image}`;
+
+      // Upload image to R2
+      return await uploadImageToR2(base64Data, fileName);
+    } catch (uploadError) {
+      console.error("Error uploading image to R2:", uploadError);
+      throw uploadError;
+    }
+  });
+
+  const imageUrls = await Promise.all(uploadPromises);
+  return { imageUrls: imageUrls as string[] };
 }

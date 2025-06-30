@@ -5,6 +5,7 @@
 - Only check for compile errors using TypeScript when needed
 - Use `bun` for package management instead of npm
 - Do NOT run TypeScript compilation checks after code changes unless explicitly requested
+- Do not change existing css in templates unless asked
 
 ## Project Structure
 - Uses Nuxt 3 with Vue 3

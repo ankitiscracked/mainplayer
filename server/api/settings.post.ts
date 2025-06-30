@@ -3,15 +3,16 @@ import { encrypt } from '~/utils/encryption'
 
 export default defineEventHandler(async (event) => {
   try {
-    const authHeader = getHeader(event, 'authorization')
-    if (!authHeader) {
+    // Get user from middleware context
+    const user = event.context.user
+    const token = event.context.authToken
+    
+    if (!user || !token) {
       throw createError({
         statusCode: 401,
-        statusMessage: 'Authorization header required'
+        statusMessage: 'Authentication required'
       })
     }
-
-    const token = authHeader.replace('Bearer ', '')
     const { apiKey } = await readBody(event)
 
     if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
@@ -39,14 +40,7 @@ export default defineEventHandler(async (event) => {
       }
     })
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
-    
-    if (userError || !user) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Invalid token'
-      })
-    }
+    // User is already validated by middleware
 
     // Encrypt the API key
     const encryptedApiKey = encrypt(apiKey.trim())

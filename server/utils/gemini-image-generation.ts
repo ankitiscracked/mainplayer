@@ -1,17 +1,18 @@
 import { GoogleGenAI } from "@google/genai";
 import type { CharacterDescriptions } from "~/types";
-import { formatCharacterDescriptionsForPrompt } from './character-extraction';
+import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
+import { Modality } from "@google/genai";
 
-export async function generateImagesWithGemini(
-  visualPrompts: string[],
-  theme: string,
-  characterDescriptions?: CharacterDescriptions,
-  apiKey?: string
-): Promise<string[]> {
-  const geminiApiKey = apiKey || useRuntimeConfig().geminiApiKey;
-  const ai = new GoogleGenAI({ apiKey: geminiApiKey });
+interface ImageGenerationRequest {
+  model: string;
+  contents: string;
+  config: {
+    responseModalities: Modality[];
+  };
+}
 
-  const themeStyles: Record<string, string> = {
+function getThemeStyles(): Record<string, string> {
+  return {
     anime:
       "Japanese anime style with expressive characters, vibrant colors, and dynamic poses",
     cinematic:
@@ -19,50 +20,115 @@ export async function generateImagesWithGemini(
     abstract:
       "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
   };
+}
 
-  const characterPrompt = characterDescriptions ? formatCharacterDescriptionsForPrompt(characterDescriptions) : '';
+function buildEnhancedPrompt(
+  prompt: string,
+  theme: string,
+  characterDescriptions?: CharacterDescriptions,
+  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+): string {
+  const themeStyles = getThemeStyles();
+  const characterPrompt = characterDescriptions
+    ? formatCharacterDescriptionsForPrompt(characterDescriptions)
+    : "";
 
-  const imageGenerationPromises = visualPrompts.map(async (prompt) => {
-    const enhancedPrompt = `
+  // Build style prompt based on template data or theme
+  let stylePrompt = themeStyles[theme] || "";
+  if (templateData) {
+    const { artisticStyle, mood, setting } = templateData;
+    if (artisticStyle) {
+      stylePrompt = `${artisticStyle} art style`;
+    }
+    if (mood) {
+      stylePrompt += `, ${mood} mood`;
+    }
+    if (setting) {
+      stylePrompt += `, set in ${setting}`;
+    }
+  }
+
+  return `
 ${prompt}
 
-Style: ${themeStyles[theme]}
+Style: ${stylePrompt}
 ${characterPrompt}
 Requirements:
 - Comic book panel composition
 - High quality professional illustration
 - Clear visual storytelling
-- Maintain visual consistency with ${theme} style
+- Maintain visual consistency with ${stylePrompt}
 - 1024x1024 resolution
 `;
+}
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-preview-image-generation",
-      contents: enhancedPrompt,
-      config: {
-        responseModalities: ["TEXT", "IMAGE"],
-      },
-    });
+function createImageGenerationRequest(
+  enhancedPrompt: string
+): ImageGenerationRequest {
+  return {
+    model: "gemini-2.0-flash-preview-image-generation",
+    contents: enhancedPrompt,
+    config: {
+      responseModalities: [Modality.TEXT, Modality.IMAGE],
+    },
+  };
+}
 
-    if (!response.candidates?.[0]?.content?.parts) {
-      throw new Error("No content parts in response");
+function extractImageDataFromResponse(response: any): string {
+  const imageParts = response.parts?.filter((part: any) => part.image);
+  if (imageParts && imageParts.length > 0) {
+    const imageData = imageParts[0].image?.data;
+    if (imageData) {
+      return imageData;
+    } else {
+      throw new Error("No image data in response");
     }
-
-    // Extract image data from response
-    for (const part of response.candidates[0].content.parts) {
-      if (part.text) {
-        console.log("Generated image prompt:", part.text);
-      } else if (part.inlineData) {
-        const imageData = part.inlineData.data;
-        if (imageData) {
-          return imageData;
-        } else {
-          throw new Error("No image data in response");
-        }
-      }
-    }
-
+  } else {
     throw new Error("No image generated in response");
+  }
+}
+
+export async function generateSingleImage(
+  prompt: string,
+  theme: string,
+  characterDescriptions?: CharacterDescriptions,
+  apiKey?: string,
+  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+): Promise<string> {
+  const ai = new GoogleGenAI({ apiKey: apiKey });
+
+  const enhancedPrompt = buildEnhancedPrompt(
+    prompt,
+    theme,
+    characterDescriptions,
+    templateData
+  );
+  const request = createImageGenerationRequest(enhancedPrompt);
+
+  try {
+    const response = await ai.models.generateContent(request);
+    return extractImageDataFromResponse(response);
+  } catch (error) {
+    console.error("Error generating single image with Gemini:", error);
+    throw error;
+  }
+}
+
+export async function generateImages(
+  visualPrompts: string[],
+  theme: string,
+  characterDescriptions?: CharacterDescriptions,
+  apiKey?: string,
+  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+): Promise<string[]> {
+  const imageGenerationPromises = visualPrompts.map(async (prompt) => {
+    return generateSingleImage(
+      prompt,
+      theme,
+      characterDescriptions,
+      apiKey,
+      templateData
+    );
   });
 
   try {
@@ -70,75 +136,6 @@ Requirements:
     return base64Images;
   } catch (error) {
     console.error("Error generating images with Gemini:", error);
-    throw error;
-  }
-}
-
-export async function generateSingleImageWithGemini(
-  prompt: string,
-  theme: string,
-  characterDescriptions?: CharacterDescriptions,
-  apiKey?: string
-): Promise<string> {
-  const geminiApiKey = apiKey || useRuntimeConfig().geminiApiKey;
-  const ai = new GoogleGenAI({ apiKey: geminiApiKey });
-
-  const themeStyles: Record<string, string> = {
-    anime:
-      "Japanese anime style with expressive characters, vibrant colors, and dynamic poses",
-    cinematic:
-      "Cinematic movie style with dramatic lighting, realistic proportions, and film-like composition",
-    abstract:
-      "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
-  };
-
-  const characterPrompt = characterDescriptions ? formatCharacterDescriptionsForPrompt(characterDescriptions) : '';
-
-  const enhancedPrompt = `
-${prompt}
-
-Style: ${themeStyles[theme]}
-${characterPrompt}
-Requirements:
-- Comic book panel composition
-- High quality professional illustration
-- Clear visual storytelling
-- Maintain visual consistency with ${theme} style
-- 1024x1024 resolution
-`;
-
-  try {
-    const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-exp",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: enhancedPrompt,
-            },
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ["TEXT", "IMAGE"],
-      },
-    });
-
-    // Extract image data from response
-    const imageParts = response.parts?.filter((part) => part.image);
-    if (imageParts && imageParts.length > 0) {
-      const imageData = imageParts[0].image?.data;
-      if (imageData) {
-        return imageData;
-      } else {
-        throw new Error("No image data in response");
-      }
-    } else {
-      throw new Error("No image generated in response");
-    }
-  } catch (error) {
-    console.error("Error generating single image with Gemini:", error);
     throw error;
   }
 }

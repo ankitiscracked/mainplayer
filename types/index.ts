@@ -1,3 +1,6 @@
+import type { artisticStyles, moods, settings } from "~/lib/story-options";
+import type { storyTemplates } from "~/lib/story-templates";
+
 // Database and Story Types
 export type StoryStatus = "draft" | "generating" | "completed" | "failed";
 
@@ -24,6 +27,7 @@ export interface StoryAct {
   image_url?: string; // R2 URL
   voiceover_url?: string; // R2 URL for voiceover
   video_url?: string; // R2 URL for video
+  transcript?: string; // Transcribed text from voiceover
   created_at?: string;
   updated_at?: string;
 }
@@ -95,3 +99,15 @@ export interface ThemeStyles {
 export interface StoryStructure {
   acts: StoryAct[];
 }
+
+export interface StoryInputs {
+  storyTemplateId: string | null | undefined;
+  artisticStyle: string | null | undefined;
+  mood: string | null | undefined;
+  setting: string | null | undefined;
+}
+
+export type StoryTemplate = (typeof storyTemplates)[number];
+export type ArtisticStyle = (typeof artisticStyles)[number];
+export type Mood = (typeof moods)[number];
+export type Setting = (typeof settings)[number];

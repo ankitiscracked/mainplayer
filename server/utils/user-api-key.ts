@@ -1,50 +1,29 @@
-import { createClient } from '@supabase/supabase-js'
-import { decrypt } from '~/utils/encryption'
+import { decrypt } from "~/utils/encryption";
+import { supabaseAdmin as supabase } from "~/lib/supabase";
 
-export async function getUserGeminiApiKey(authToken: string): Promise<string> {
-  const supabaseUrl = process.env.SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_ANON_KEY
-
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Supabase configuration missing')
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseKey, {
-    global: {
-      headers: {
-        Authorization: `Bearer ${authToken}`
-      }
-    }
-  })
-
-  const { data: { user }, error: userError } = await supabase.auth.getUser(authToken)
-  
-  if (userError || !user) {
-    throw new Error('Invalid authentication token')
-  }
+export async function getUserGeminiApiKey(event: any): Promise<string> {
+  const userId = event.context.user.id;
 
   const { data: settings, error } = await supabase
-    .from('user_settings')
-    .select('encrypted_gemini_api_key')
-    .eq('user_id', user.id)
-    .single()
+    .from("user_settings")
+    .select("encrypted_gemini_api_key")
+    .eq("user_id", userId)
+    .single();
 
-  if (error && error.code !== 'PGRST116') {
-    throw new Error('Failed to retrieve user settings')
+  if (error && error.code !== "PGRST116") {
+    throw new Error("Failed to retrieve user settings");
   }
 
   // If user has no API key saved, fall back to environment variable
   if (!settings?.encrypted_gemini_api_key) {
-    const fallbackKey = process.env.GEMINI_API_KEY
-    if (!fallbackKey) {
-      throw new Error('No API key configured. Please add your Gemini API key in settings.')
-    }
-    return fallbackKey
+    throw new Error(
+      "No API key configured. Please add your Gemini API key in settings."
+    );
   }
 
   try {
-    return decrypt(settings.encrypted_gemini_api_key)
+    return decrypt(settings.encrypted_gemini_api_key!);
   } catch (error) {
-    throw new Error('Failed to decrypt API key')
+    throw new Error("Failed to decrypt API key");
   }
 }
