@@ -3,6 +3,7 @@ import type {
   StoryStructure,
   ThemeStyles,
   CharacterDescriptions,
+  TemplateData,
 } from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { GoogleGenAI } from "@google/genai";
@@ -17,7 +18,7 @@ export const themeStyles: ThemeStyles = {
     "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
 };
 
-export function createStoryPrompt(input: string, theme: string) {
+export function createStoryPrompt(input: string) {
   const wordCount = input.split(" ").length;
   let suggestedChunks = "";
 
@@ -46,7 +47,6 @@ export function createStoryPrompt(input: string, theme: string) {
   6. Don't add characters or plot elements that weren't implied in the original input
   
   IMPORTANT: The "sceneDescription" should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted.
-  
   Example sceneDescription: "A young woman with brown curly hair hesitantly reaches for an old wooden door handle, her face showing nervousness and anticipation, warm golden light spilling from behind the door"`;
 }
 
@@ -72,62 +72,45 @@ export function createStorySchema() {
   };
 }
 
-export function createVisualPrompts(
-  storyStructure: StoryStructure,
-  theme: string
-) {
-  const totalPanels = storyStructure.acts.length;
-  const visualPrompts = storyStructure.acts.map(
-    (act: StoryAct, index: number) => {
-      return `${act.scene_description} Visual style: ${
-        themeStyles[theme]
-      }. Comic panel composition with space for text overlay. Panel ${
-        index + 1
-      } of ${totalPanels}.`;
-    }
-  );
-
-  return `
-  Create ${totalPanels} cohesive images for a visual story based on these narrative segments:
-  
-  ${visualPrompts.map((p: string, i: number) => `${i + 1}. ${p}`).join("\n\n")}
-  
-  Maintain consistent visual elements throughout all ${totalPanels} panels:
-  - Character appearance and design (if applicable)
-  - Color palette that reflects the emotional journey
-  - Setting/environment consistency where appropriate
-  - ${themeStyles[theme]}
-  - Comic book panel composition
-  - Space for text overlays in each panel
-  - Visual flow from panel to panel
-  
-  Each image should be a distinct moment but part of one cohesive narrative arc.
-  `;
-}
-
 export function createIndividualImagePrompts(
   storyStructure: StoryStructure,
-  theme: string,
-  characterDescriptions?: CharacterDescriptions
+  characterDescriptions: CharacterDescriptions,
+  templateData: TemplateData
 ) {
-  const totalPanels = storyStructure.acts.length;
   const characterPrompt = characterDescriptions
     ? formatCharacterDescriptionsForPrompt(characterDescriptions)
     : "";
 
   return storyStructure.acts.map((act: StoryAct, index: number) => {
-    return `${act.scene_description}
-  
-  Visual style: ${themeStyles[theme]}
-  Comic panel composition with space for text overlay.
-  Panel ${index + 1} of ${totalPanels}.
-  ${characterPrompt}
-  Maintain visual consistency with other panels:
-  - Color palette that reflects the emotional journey  
-  - Setting/environment consistency where appropriate
-  - Professional comic book quality
-  - Clear visual storytelling for this specific moment`;
+    return `
+  Scene Description:
+  ${act.scene_description}
+
+  Visual Style:
+  ${createVisualStylePrompt(templateData)}
+
+  Character Details:
+  ${characterPrompt}`;
   });
+}
+
+function createVisualStylePrompt(templateData: TemplateData) {
+  let stylePrompt = "";
+  const { artisticStyle, mood, setting, description } = templateData;
+  if (artisticStyle) {
+    stylePrompt = `${artisticStyle} art style`;
+  }
+  if (mood) {
+    stylePrompt += `, ${mood} mood`;
+  }
+  if (setting) {
+    stylePrompt += `, set in ${setting}`;
+  }
+  if (description) {
+    stylePrompt += `\n\n Description: ${description}`;
+  }
+
+  return stylePrompt;
 }
 
 export function generateTitle(input: string): string {
@@ -139,15 +122,11 @@ export function generateTitle(input: string): string {
   );
 }
 
-export async function getStoryStructure(
-  input: string,
-  theme: string,
-  geminiApiKey: string
-) {
+export async function getStoryStructure(input: string, geminiApiKey: string) {
   const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
   // Generate story structure using Gemini structured output
-  const storyPrompt = createStoryPrompt(input, theme);
+  const storyPrompt = createStoryPrompt(input);
   const storySchema = createStorySchema();
 
   const storyResponse = await ai.models.generateContent({

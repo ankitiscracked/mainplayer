@@ -8,6 +8,8 @@ export const storyTemplates = [
     situation: "Burnout",
     mood: "Melancholic",
     setting: "Office",
+    description:
+      "A young corporate woman living in a city, struggling with burnout and the pressures of work.",
   },
   {
     id: 2,
@@ -18,6 +20,8 @@ export const storyTemplates = [
     situation: "Homecoming",
     mood: "Bittersweet",
     setting: "Old neighborhood",
+    description:
+      "A middle-aged man returning to his hometown after years, feeling nostalgic and reconnecting with his past.",
   },
   {
     id: 3,
@@ -28,6 +32,8 @@ export const storyTemplates = [
     situation: "First heartbreak",
     mood: "Tender",
     setting: "High school",
+    description:
+      "A teen navigating love and identity, facing the challenges of first love and self-discovery.",
   },
   {
     id: 4,
@@ -38,6 +44,8 @@ export const storyTemplates = [
     situation: "Overwhelm",
     mood: "Hopeful",
     setting: "Kitchen at night",
+    description:
+      "A single parent juggling work and home, feeling overwhelmed and hopeful.",
   },
   {
     id: 5,
@@ -48,6 +56,8 @@ export const storyTemplates = [
     situation: "Grief and renewal",
     mood: "Reflective",
     setting: "Quiet home",
+    description:
+      "An elderly woman living alone after her spouse's passing, feeling lonely and reflective.",
   },
   {
     id: 6,
@@ -58,6 +68,8 @@ export const storyTemplates = [
     situation: "Crisis of confidence",
     mood: "Anxious",
     setting: "Dorm room",
+    description:
+      "A college student facing pressure to succeed, feeling anxious and conflicted.",
   },
   {
     id: 7,
@@ -68,5 +80,7 @@ export const storyTemplates = [
     situation: "Unfulfilled dreams",
     mood: "Restless",
     setting: "Factory floor",
+    description:
+      "A blue-collar worker dreaming of escape, feeling trapped and restless.",
   },
 ];

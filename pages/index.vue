@@ -91,19 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import InputMode from "@/components/InputMode.vue";
-import StoryDisplay from "@/components/StoryDisplay.vue";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, Loader2, SendHorizonal } from "lucide-vue-next";
-import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import type { StoryInputs, StoryWithActs } from "~/types";
 

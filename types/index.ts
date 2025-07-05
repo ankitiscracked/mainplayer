@@ -106,12 +106,37 @@ export interface StoryStructure {
 
 export interface StoryInputs {
   storyTemplateId: number | null | undefined;
-  artisticStyle: string | null | undefined;
-  mood: string | null | undefined;
-  setting: string | null | undefined | null;
+  artisticStyleId: number | null | undefined;
+  moodId: number | null | undefined;
+  settingId: number | null | undefined;
+}
+
+export interface TemplateData {
+  artisticStyle?: string;
+  mood?: string;
+  setting?: string;
+  description?: string;
 }
 
 export type StoryTemplate = (typeof storyTemplates)[number];
 export type ArtisticStyle = (typeof artisticStyles)[number];
 export type Mood = (typeof moods)[number];
 export type Setting = (typeof settings)[number];
+
+export interface StoryProgress {
+  stage:
+    | "initializing"
+    | "character_extraction"
+    | "story_structure"
+    | "story_generation"
+    | "finalizing"
+    | "completed";
+  message: string;
+  progress: number;
+  timestamp: string;
+}
+
+export interface StoryProgressStream {
+  stream: object;
+  createdAt: string;
+}

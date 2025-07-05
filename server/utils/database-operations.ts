@@ -1,7 +1,11 @@
 import { supabaseAdmin } from "~/lib/supabase";
 import type { StoryAct, StoryRecord } from "~/types";
 
-function createNormalizedActs(acts: StoryAct[], storyId: string) {
+function createNormalizedActs(
+  acts: StoryAct[],
+  storyId: string,
+  userId: string
+) {
   return acts.map((act, index) => ({
     story_id: storyId,
     act_number: index + 1,
@@ -10,6 +14,7 @@ function createNormalizedActs(acts: StoryAct[], storyId: string) {
     image_url: act.image_url || undefined,
     voiceover_url: act.voiceover_url || undefined,
     video_url: act.video_url || undefined,
+    user_id: userId,
   }));
 }
 
@@ -28,9 +33,13 @@ export async function updateStoryStatus(
   }
 }
 
-export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
+export async function saveStoryActs(
+  storyId: string,
+  acts: StoryAct[],
+  userId: string
+) {
   try {
-    const normalizedActs = createNormalizedActs(acts, storyId);
+    const normalizedActs = createNormalizedActs(acts, storyId, userId);
 
     // Delete existing acts and insert new ones
     await supabaseAdmin.from("story_acts").delete().eq("story_id", storyId);
@@ -51,7 +60,8 @@ export async function saveStoryActs(storyId: string, acts: StoryAct[]) {
 }
 
 export async function createStoryWithoutActs(
-  story: StoryRecord
+  story: StoryRecord,
+  userId: string
 ): Promise<string> {
   try {
     // Create new story without acts
@@ -64,6 +74,7 @@ export async function createStoryWithoutActs(
         story_mode: story.story_mode || "comic",
         character_descriptions: story.character_descriptions,
         status: "generating",
+        user_id: userId,
       })
       .select()
       .single();
@@ -82,7 +93,8 @@ export async function createStoryWithoutActs(
 
 export async function createStoryWithActs(
   story: StoryRecord,
-  acts: StoryAct[]
+  acts: StoryAct[],
+  userId: string
 ) {
   try {
     // Create new story
@@ -95,6 +107,7 @@ export async function createStoryWithActs(
         story_mode: story.story_mode || "comic",
         character_descriptions: story.character_descriptions,
         status: "completed",
+        user_id: userId,
       })
       .select()
       .single();
@@ -105,7 +118,7 @@ export async function createStoryWithActs(
     }
 
     // Save acts for the new story
-    const normalizedActs = createNormalizedActs(acts, newStory.id);
+    const normalizedActs = createNormalizedActs(acts, newStory.id, userId);
     const { error: actsError } = await supabaseAdmin
       .from("story_acts")
       .insert(normalizedActs);

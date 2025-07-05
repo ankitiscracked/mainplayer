@@ -12,6 +12,7 @@
           <BookOpenIcon class="w-4 h-4" />
         </Button>
         <Button
+          v-if="story.enable_voiceover"
           @click="currentMode = 'voice'"
           :variant="currentMode === 'voice' ? 'default' : 'ghost'"
           size="sm"
@@ -88,7 +89,7 @@
     </div>
 
     <!-- Voice Mode -->
-    <VoiceMode v-else-if="currentMode === 'voice'" :story="story" />
+    <VoiceMode v-else-if="currentMode === 'voice' && story.enable_voiceover" :story="story" />
   </div>
 </template>
 

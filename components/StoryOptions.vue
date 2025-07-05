@@ -13,11 +13,13 @@
         <Button
           v-for="(template, index) in storyTemplates"
           :key="template.id"
-          :variant="
-            selectedTemplate?.id === template.id ? 'default' : 'outline'
-          "
           @click="selectTemplate(template)"
+          variant="outline"
           class="flex flex-col cursor-pointer gap-2 w-36 h-auto p-2"
+          :class="{
+            'bg-secondary border-gray-300 border-2':
+              selectedTemplate?.id === template.id,
+          }"
         >
           <img
             :src="`${archetype_images_endpoint}/template_${index + 1}.png`"
@@ -205,9 +207,9 @@ const clearTemplate = () => {
 const emitSelection = () => {
   const payload = {
     storyTemplateId: selectedTemplate.value?.id,
-    artisticStyle: selectedArtisticStyle.value?.name,
-    mood: selectedMood.value?.name,
-    setting: selectedSetting.value?.name,
+    artisticStyleId: selectedArtisticStyle.value?.id,
+    moodId: selectedMood.value?.id,
+    settingId: selectedSetting.value?.id,
   };
 
   emit("selection-changed", payload);

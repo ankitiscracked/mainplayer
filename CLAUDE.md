@@ -6,6 +6,9 @@
 - Use `bun` for package management instead of npm
 - Do NOT run TypeScript compilation checks after code changes unless explicitly requested
 - Do not change existing css in templates unless asked
+- Always use supbaseAdmin object for db operations in server side code
+- Use vue query for all data fetching operations
+- Don't clear existing imports while making code changes
 
 ## Project Structure
 - Uses Nuxt 3 with Vue 3

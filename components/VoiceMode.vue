@@ -316,6 +316,12 @@ const previousAct = () => {
     currentActIndex.value--;
     updateCurrentTime();
     currentSubtitle.value = "";
+    nextTick(() => {
+      if (currentAudio.value && hasAudioTracks.value) {
+        currentAudio.value.play();
+        isPlaying.value = true;
+      }
+    });
   }
 };
 
@@ -325,6 +331,12 @@ const nextAct = () => {
     currentActIndex.value++;
     updateCurrentTime();
     currentSubtitle.value = "";
+    nextTick(() => {
+      if (currentAudio.value && hasAudioTracks.value) {
+        currentAudio.value.play();
+        isPlaying.value = true;
+      }
+    });
   }
 };
 

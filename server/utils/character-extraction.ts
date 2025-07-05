@@ -69,7 +69,7 @@ export function formatCharacterDescriptionsForPrompt(
     return "";
   }
 
-  let characterPrompt = "\n\nCHARACTER CONSISTENCY REQUIREMENTS:\n";
+  let characterPrompt = "";
 
   if (characters.main_character) {
     const char = characters.main_character;
@@ -92,9 +92,6 @@ export function formatCharacterDescriptionsForPrompt(
       characterPrompt += "\n";
     });
   }
-
-  characterPrompt +=
-    "Maintain these character appearances consistently across all panels.\n";
 
   return characterPrompt;
 }

@@ -2,7 +2,12 @@ import { createError } from "h3";
 import { supabaseAdmin } from "~/lib/supabase";
 import { generateVoiceover } from "./voiceover-generation";
 import { generateUniqueFileName, uploadImageToR2 } from "~/lib/r2";
-import { CharacterDescriptions, StoryAct, StoryStructure } from "~/types";
+import {
+  CharacterDescriptions,
+  StoryAct,
+  StoryStructure,
+  TemplateData,
+} from "~/types";
 import { generateImages } from "./gemini-image-generation";
 import { generateVideosWithLuma } from "./luma-video-generation";
 import { createIndividualImagePrompts } from "./story-preparation";
@@ -31,27 +36,21 @@ export async function generateVideoActs(
 
 export async function generateImageActs(
   storyStructure: StoryStructure,
-  theme: string,
   characterDescriptions: CharacterDescriptions,
   geminiApiKey: string,
   storyId: string,
-  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+  templateData: TemplateData,
+  enableVoiceover: boolean = false
 ): Promise<StoryAct[]> {
   // Create image prompts for each act
   const imagePrompts = createIndividualImagePrompts(
     storyStructure,
-    theme,
-    characterDescriptions
+    characterDescriptions,
+    templateData
   );
 
   // Generate images using Gemini
-  const base64Images = await generateImages(
-    imagePrompts,
-    theme,
-    characterDescriptions,
-    geminiApiKey,
-    templateData
-  );
+  const base64Images = await generateImages(imagePrompts, geminiApiKey);
 
   console.log("generated images");
 
@@ -61,13 +60,13 @@ export async function generateImageActs(
   console.log("saved images to R2");
 
   // Generate voiceovers for all acts
-  const voiceoverUrls = await generateAndSaveVoiceovers(
-    storyStructure.acts,
-    storyId,
-    geminiApiKey
-  );
-
-  console.log("saved voiceovers to R2");
+  const voiceoverUrls = enableVoiceover
+    ? await generateAndSaveVoiceovers(
+        storyStructure.acts,
+        storyId,
+        geminiApiKey
+      )
+    : [];
 
   return storyStructure.acts.map((act, index) => {
     return {
@@ -96,6 +95,7 @@ export async function generateAndSaveVoiceovers(
     }
   });
 
+  console.log("generated voiceovers");
   return (await Promise.all(voiceoverPromises)) as string[];
 }
 

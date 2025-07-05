@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { uploadImageToR2, generateUniqueFileName } from "~/lib/r2";
 import { supabase } from "~/lib/supabase";
-import { generateSingleImage } from "~/server/utils/gemini-image-generation";
+import { generateSingleImageUsingGemini } from "~/server/utils/gemini-image-generation";
 import { getUserGeminiApiKey } from "~/server/utils/user-api-key";
 
 export default defineEventHandler(async (event) => {
@@ -92,7 +92,7 @@ Generate exactly 1 image for this act.
       }
     } else {
       // Use Gemini for image generation with user's API key
-      imageBytes = await generateSingleImage(
+      imageBytes = await generateSingleImageUsingGemini(
         prompt,
         theme,
         undefined,

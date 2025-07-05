@@ -1,45 +1,35 @@
 <template>
-  <div class="min-h-screen bg-slate-900 flex items-center justify-center px-4">
-    <div class="max-w-4xl mx-auto text-center">
-      <!-- Hero Section -->
-      <div class="mb-12">
-        <h1 class="text-5xl md:text-7xl font-bold text-white mb-6">
-          mainplayer
-        </h1>
-        <p class="text-xl md:text-2xl text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
-          turn your life into a story
-        </p>
-        
-        <!-- Features Grid -->
-        <div class="grid md:grid-cols-3 gap-8 mb-12 max-w-3xl mx-auto">
-          <div class="bg-slate-800/60 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-slate-700">
-            <div class="text-3xl mb-4">✨</div>
-            <h3 class="font-semibold text-white mb-2">AI-Powered Stories</h3>
-            <p class="text-slate-300 text-sm">Turn your thoughts into compelling visual narratives</p>
-          </div>
-          <div class="bg-slate-800/60 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-slate-700">
-            <div class="text-3xl mb-4">🎨</div>
-            <h3 class="font-semibold text-white mb-2">Beautiful Imagery</h3>
-            <p class="text-slate-300 text-sm">Every story comes with stunning AI-generated visuals</p>
-          </div>
-          <div class="bg-slate-800/60 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-slate-700">
-            <div class="text-3xl mb-4">💾</div>
-            <h3 class="font-semibold text-white mb-2">Save & Share</h3>
-            <p class="text-slate-300 text-sm">Keep your stories safe and share them with others</p>
-          </div>
-        </div>
+  <div class="w-full">
+    <!-- Hero Section with Background Images -->
+    <div class="relative h-screen w-full overflow-hidden">
+      <!-- Background Images -->
+      <div class="absolute inset-0 z-0">
+        <div
+          v-for="(image, index) in backgroundImages"
+          :key="index"
+          class="absolute inset-0 bg-cover bg-center transition-opacity duration-2000"
+          :style="{ backgroundImage: `url(${image})` }"
+          :class="{ 'opacity-100': currentImageIndex === index, 'opacity-0': currentImageIndex !== index }"
+        />
       </div>
 
-      <!-- CTA Section -->
-      <div class="bg-slate-800/70 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-700 max-w-md mx-auto">
-        <h2 class="text-2xl font-semibold mb-4 text-white">Ready to begin?</h2>
-        <p class="text-slate-300 mb-6">Sign in with Google to start creating your visual stories</p>
+      <!-- Radial Gradient Overlay -->
+      <div class="absolute inset-0 z-10" style="background: radial-gradient(circle at center, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.9) 15%, rgba(0,0,0,0.75) 35%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0.25) 75%, rgba(0,0,0,0.1) 90%, transparent 100%)" />
+
+      <!-- Hero Content -->
+      <div class="relative z-20 flex flex-col items-center justify-center h-full text-white text-center px-8">
+        <h1 class="text-6xl md:text-8xl font-bold mb-4 tracking-wide">
+          mainplayer
+        </h1>
+        <p class="text-xl md:text-2xl mb-8 font-light opacity-90">
+          turn your life into a story
+        </p>
         
         <Button 
           @click="handleSignIn"
           :disabled="loading"
           size="lg"
-          class="w-full bg-white hover:bg-gray-100 text-slate-900 font-medium py-3 px-6 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
+          class="bg-white text-black hover:bg-gray-200 font-semibold px-8 py-3 text-lg"
         >
           <Loader2 v-if="loading" class="w-5 h-5 mr-2 animate-spin" />
           <svg v-else class="w-5 h-5 mr-2" viewBox="0 0 24 24">
@@ -50,15 +40,70 @@
           </svg>
           Continue with Google
         </Button>
-        
-        <p class="text-xs text-slate-400 mt-4">
-          By signing in, you agree to our terms of service and privacy policy
-        </p>
       </div>
-      
+    </div>
+
+    <!-- Regular Content Sections (will push background up as you scroll) -->
+    <div class="bg-white text-gray-900">
+      <!-- Features Section -->
+      <div class="py-20 px-8">
+        <div class="max-w-4xl mx-auto text-center">
+          <h2 class="text-4xl font-bold mb-12 text-gray-900">Why Choose mainplayer?</h2>
+          <div class="grid md:grid-cols-3 gap-8">
+            <div class="bg-gray-50 rounded-xl p-8 border border-gray-200 shadow-sm">
+              <div class="text-5xl mb-6">✨</div>
+              <h3 class="text-2xl font-semibold mb-4 text-gray-900">AI-Powered Stories</h3>
+              <p class="text-lg text-gray-600">Transform your thoughts and experiences into compelling visual narratives using cutting-edge artificial intelligence.</p>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-8 border border-gray-200 shadow-sm">
+              <div class="text-5xl mb-6">🎨</div>
+              <h3 class="text-2xl font-semibold mb-4 text-gray-900">Beautiful Imagery</h3>
+              <p class="text-lg text-gray-600">Every story comes with stunning AI-generated visuals that bring your narratives to life in vivid detail.</p>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-8 border border-gray-200 shadow-sm">
+              <div class="text-5xl mb-6">💾</div>
+              <h3 class="text-2xl font-semibold mb-4 text-gray-900">Save & Share</h3>
+              <p class="text-lg text-gray-600">Keep your stories safe in the cloud and share them with friends, family, or the world.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How It Works Section -->
+      <div class="py-20 px-8 bg-gray-50">
+        <div class="max-w-4xl mx-auto text-center">
+          <h2 class="text-4xl font-bold mb-12 text-gray-900">How It Works</h2>
+          <div class="space-y-12">
+            <div class="flex items-center justify-center">
+              <div class="bg-white rounded-xl p-8 border border-gray-200 shadow-sm max-w-2xl">
+                <div class="text-4xl mb-4">1️⃣</div>
+                <h3 class="text-2xl font-semibold mb-4 text-gray-900">Share Your Story</h3>
+                <p class="text-lg text-gray-600">Tell us about your day, your dreams, your experiences. Just type what's on your mind.</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-center">
+              <div class="bg-white rounded-xl p-8 border border-gray-200 shadow-sm max-w-2xl">
+                <div class="text-4xl mb-4">2️⃣</div>
+                <h3 class="text-2xl font-semibold mb-4 text-gray-900">AI Creates Magic</h3>
+                <p class="text-lg text-gray-600">Our AI transforms your words into a beautiful visual story with images and narrative.</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-center">
+              <div class="bg-white rounded-xl p-8 border border-gray-200 shadow-sm max-w-2xl">
+                <div class="text-4xl mb-4">3️⃣</div>
+                <h3 class="text-2xl font-semibold mb-4 text-gray-900">Enjoy & Share</h3>
+                <p class="text-lg text-gray-600">View your personalized story and share it with the world or keep it as a personal memory.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Footer -->
-      <div class="mt-12 text-slate-400 text-sm">
-        <p>&copy; 2024 mainplayer. Turn your life into a story.</p>
+      <div class="py-12 px-8 text-center bg-gray-900 text-white">
+        <div class="max-w-4xl mx-auto">
+          <p class="text-sm opacity-60">&copy; 2024 mainplayer. Turn your life into a story.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -68,9 +113,35 @@
 import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
+import { ref, onMounted, onUnmounted } from 'vue'
 
 const { signInWithGoogle } = useAuth()
 const loading = ref(false)
+
+// Background images for landing page
+const backgroundImages = ref([
+  'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&h=1080&fit=crop',
+  'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1920&h=1080&fit=crop',
+  'https://images.unsplash.com/photo-1519904981063-b0cf448d479e?w=1920&h=1080&fit=crop',
+  'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=1920&h=1080&fit=crop',
+  'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=1920&h=1080&fit=crop'
+])
+
+const currentImageIndex = ref(0)
+let imageInterval: NodeJS.Timeout | null = null
+
+// Image rotation logic
+onMounted(() => {
+  imageInterval = setInterval(() => {
+    currentImageIndex.value = (currentImageIndex.value + 1) % backgroundImages.value.length
+  }, 5000)
+})
+
+onUnmounted(() => {
+  if (imageInterval) {
+    clearInterval(imageInterval)
+  }
+})
 
 const handleSignIn = async () => {
   loading.value = true

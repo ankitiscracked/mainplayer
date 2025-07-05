@@ -23,46 +23,6 @@ function getThemeStyles(): Record<string, string> {
   };
 }
 
-function buildEnhancedPrompt(
-  prompt: string,
-  theme: string,
-  characterDescriptions?: CharacterDescriptions,
-  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
-): string {
-  const themeStyles = getThemeStyles();
-  const characterPrompt = characterDescriptions
-    ? formatCharacterDescriptionsForPrompt(characterDescriptions)
-    : "";
-
-  // Build style prompt based on template data or theme
-  let stylePrompt = themeStyles[theme] || "";
-  if (templateData) {
-    const { artisticStyle, mood, setting } = templateData;
-    if (artisticStyle) {
-      stylePrompt = `${artisticStyle} art style`;
-    }
-    if (mood) {
-      stylePrompt += `, ${mood} mood`;
-    }
-    if (setting) {
-      stylePrompt += `, set in ${setting}`;
-    }
-  }
-
-  return `
-${prompt}
-
-Style: ${stylePrompt}
-${characterPrompt}
-Requirements:
-- Comic book panel composition
-- High quality professional illustration
-- Clear visual storytelling
-- Maintain visual consistency with ${stylePrompt}
-- 1024x1024 resolution
-`;
-}
-
 function createImageGenerationRequest(
   enhancedPrompt: string
 ): ImageGenerationRequest {
@@ -93,22 +53,41 @@ function extractImageDataFromResponse(
   }
 }
 
-export async function generateSingleImage(
+export async function generateSingleImageUsingImagen(
   prompt: string,
-  theme: string,
-  characterDescriptions?: CharacterDescriptions,
-  apiKey?: string,
-  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+  apiKey?: string
 ): Promise<string> {
+  console.log("prompt", prompt);
+
   const ai = new GoogleGenAI({ apiKey: apiKey });
 
-  const enhancedPrompt = buildEnhancedPrompt(
-    prompt,
-    theme,
-    characterDescriptions,
-    templateData
-  );
-  const request = createImageGenerationRequest(enhancedPrompt);
+  const response = await ai.models.generateImages({
+    model: "imagen-4.0-generate-preview-06-06",
+    prompt: prompt,
+  });
+
+  if (!response.generatedImages || _.isEmpty(response.generatedImages)) {
+    throw new Error("No image generated in response");
+  }
+
+  const generatedImage = response.generatedImages[0];
+  const imageBytes = generatedImage.image?.imageBytes;
+
+  if (!imageBytes) {
+    throw new Error("No image bytes in generated image");
+  }
+
+  return imageBytes;
+}
+
+export async function generateSingleImageUsingGemini(
+  prompt: string,
+  apiKey?: string
+): Promise<string> {
+  const ai = new GoogleGenAI({ apiKey: apiKey });
+  console.log("enhancedPrompt", prompt);
+
+  const request = createImageGenerationRequest(prompt);
 
   try {
     const response = await ai.models.generateContent(request);
@@ -121,19 +100,10 @@ export async function generateSingleImage(
 
 export async function generateImages(
   visualPrompts: string[],
-  theme: string,
-  characterDescriptions?: CharacterDescriptions,
-  apiKey?: string,
-  templateData?: { artisticStyle?: string; mood?: string; setting?: string }
+  apiKey?: string
 ): Promise<string[]> {
   const imageGenerationPromises = visualPrompts.map(async (prompt) => {
-    return generateSingleImage(
-      prompt,
-      theme,
-      characterDescriptions,
-      apiKey,
-      templateData
-    );
+    return generateSingleImageUsingImagen(prompt, apiKey);
   });
 
   try {
