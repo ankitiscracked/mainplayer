@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { uploadImageToR2, generateUniqueFileName } from "~/lib/r2";
-import { supabase } from "~/lib/supabase";
+import { supabaseAdmin } from "~/lib/supabase";
 import { generateSingleImageUsingGemini } from "~/server/utils/gemini-image-generation";
 import { getUserGeminiApiKey } from "~/server/utils/user-api-key";
 
@@ -95,7 +95,6 @@ Generate exactly 1 image for this act.
       imageBytes = await generateSingleImageUsingGemini(
         prompt,
         theme,
-        undefined,
         geminiApiKey
       );
     }
@@ -130,7 +129,7 @@ Generate exactly 1 image for this act.
     // Update the story act in database if actId is provided
     if (actId) {
       try {
-        await supabase
+        await supabaseAdmin
           .from("story_acts")
           .update({
             image_data: imageData,

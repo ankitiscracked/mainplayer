@@ -51,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-vue-next";
@@ -65,17 +65,18 @@ definePageMeta({
 
 const route = useRoute();
 const publicId = computed(() => route.params.id as string);
-const { $supabase } = useNuxtApp();
-const { user } = useAuth();
+
+const { $supabaseAdmin } = useNuxtApp();
 
 const {
   data: storyData,
   isLoading: loading,
   error,
+  suspense,
 } = useQuery({
   queryKey: ["published-story", publicId],
-  queryFn: async (): Promise<StoryWithActs> => {
-    const { data, error } = await $supabase
+  queryFn: async (): Promise<StoryWithActs | undefined> => {
+    const { data, error } = await $supabaseAdmin
       .from("stories")
       .select(
         `
@@ -94,9 +95,12 @@ const {
     return data;
   },
   enabled: () => !!publicId.value,
+  refetchOnWindowFocus: false,
 });
 
-// Set up SEO meta tags and OG image
+await suspense();
+
+// Set up SEO meta tags and OG image reactively
 useSeoMeta({
   title: () => `${storyData.value?.title} - Shared Story`,
   description: () =>
