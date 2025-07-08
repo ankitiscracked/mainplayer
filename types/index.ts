@@ -140,3 +140,9 @@ export interface StoryProgressStream {
   stream: object;
   createdAt: string;
 }
+
+export interface Artform {
+  id: number;
+  name: string;
+  description: string;
+}

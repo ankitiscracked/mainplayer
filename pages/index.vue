@@ -21,7 +21,7 @@
       <!-- Story Display Area -->
       <div class="flex-1 p-6 overflow-y-auto pb-40">
         <!-- Input Mode -->
-        <InputMode
+        <StoryOptions
           v-if="!currentStory"
           @selection-changed="handleSelectionChange"
         />

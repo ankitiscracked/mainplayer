@@ -10,6 +10,7 @@ export default defineNuxtPlugin(() => {
     );
   }
 
+  console.log("creating supabase client");
   const supabase = createClient<Database>(
     config.public.supabaseUrl,
     config.public.supabaseAnonKey
