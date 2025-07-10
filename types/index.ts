@@ -1,5 +1,7 @@
 import type { artisticStyles, moods, settings } from "~/lib/story-options";
 import type { storyTemplates } from "~/lib/story-templates";
+import { voiceoverSamples } from "~/lib/voiceover-samples";
+import { z } from "zod";
 
 // Database and Story Types
 export type StoryStatus = "draft" | "generating" | "completed" | "failed";
@@ -23,7 +25,7 @@ export interface Transcript {
 
 export interface StoryAct {
   id?: string;
-  story_id: string;
+  story_id: number;
   act_number: number;
   text: string;
   scene_description: string; // Expanded coherent story chunk from LLM
@@ -50,7 +52,6 @@ export type StoryWithActs = StoryRecord & {
 export interface StoryRecord {
   id?: string;
   title: string;
-  theme: string;
   user_input: string;
   status: StoryStatus;
   story_mode?: "comic" | "video";
@@ -61,6 +62,7 @@ export interface StoryRecord {
   is_published?: boolean;
   public_id?: string;
   base64_og_image?: string;
+  voiceovers_generated?: boolean;
 }
 
 // Supabase Database Schema
@@ -144,5 +146,27 @@ export interface StoryProgressStream {
 export interface Artform {
   id: number;
   name: string;
-  description: string;
+  image_generation_prompt: string;
 }
+export type Voiceover = (typeof voiceoverSamples)[number];
+
+export const layoutSchema = z.enum(["square", "landscape", "portrait"]);
+export type StoryLayout = z.infer<typeof layoutSchema>;
+export const storyModeSchema = z.enum(["comic", "video"]);
+
+export type StoryMode = z.infer<typeof storyModeSchema>;
+
+export const storyPayload = z.object({
+  input: z.string(),
+  storyId: z.number().optional(),
+  storyGenerationId: z.string().optional(),
+  artformId: z.number(),
+  isRewritingNeeded: z.boolean().default(false),
+  isVoiceoverNeeded: z.boolean().default(false),
+  voiceoverName: z.string().optional(),
+  isSubtitleNeeded: z.boolean().optional(),
+  layout: layoutSchema.default("square"),
+  mode: storyModeSchema.default("comic"),
+});
+
+export type StoryPayload = z.infer<typeof storyPayload>;

@@ -8,28 +8,32 @@ interface VideoGenerationResult {
 }
 
 export async function generateVideosWithLuma(
-  storyId: string,
+  storyId: number,
   acts: StoryAct[]
 ): Promise<VideoGenerationResult[]> {
   const config = useRuntimeConfig();
   const client = new LumaAI({
-    authToken: config.lumaaiApiKey
+    authToken: config.lumaaiApiKey,
   });
 
-  console.log(`Generating ${acts.length} videos for story ${storyId} using Luma AI`);
+  console.log(
+    `Generating ${acts.length} videos for story ${storyId} using Luma AI`
+  );
 
   // Generate videos in parallel
   const videoPromises = acts.map(async (act, index) => {
     try {
       console.log(`Starting video generation for act ${index + 1}`);
-      
+
       // Start video generation
       let generation = await client.generations.create({
         prompt: act.scene_description,
-        model: "ray-2"
+        model: "ray-2",
       });
 
-      console.log(`Video generation started for act ${index + 1}, ID: ${generation.id}`);
+      console.log(
+        `Video generation started for act ${index + 1}, ID: ${generation.id}`
+      );
 
       // Poll for completion
       let completed = false;
@@ -40,10 +44,16 @@ export async function generateVideosWithLuma(
           completed = true;
           console.log(`Video generation completed for act ${index + 1}`);
         } else if (generation.state === "failed") {
-          throw new Error(`Generation failed for act ${index + 1}: ${generation.failure_reason}`);
+          throw new Error(
+            `Generation failed for act ${index + 1}: ${
+              generation.failure_reason
+            }`
+          );
         } else {
-          console.log(`Video generation for act ${index + 1}: ${generation.state}`);
-          await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds
+          console.log(
+            `Video generation for act ${index + 1}: ${generation.state}`
+          );
+          await new Promise((resolve) => setTimeout(resolve, 3000)); // Wait 3 seconds
         }
       }
 
@@ -52,12 +62,16 @@ export async function generateVideosWithLuma(
       }
 
       const videoUrl = generation.assets.video;
-      
+
       // Download video from Luma
       console.log(`Downloading video for act ${index + 1} from: ${videoUrl}`);
       const response = await fetch(videoUrl);
       if (!response.ok) {
-        throw new Error(`Failed to download video for act ${index + 1}: ${response.statusText}`);
+        throw new Error(
+          `Failed to download video for act ${index + 1}: ${
+            response.statusText
+          }`
+        );
       }
 
       const videoBuffer = await response.arrayBuffer();
@@ -86,7 +100,9 @@ export async function generateVideosWithLuma(
 
   // Wait for all videos to complete
   const results = await Promise.all(videoPromises);
-  
-  console.log(`All ${results.length} videos generated successfully with Luma AI`);
+
+  console.log(
+    `All ${results.length} videos generated successfully with Luma AI`
+  );
   return results;
 }

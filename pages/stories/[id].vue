@@ -1,95 +1,101 @@
 <template>
-  <div class="flex flex-col h-screen">
+  <div class="xl:w-[80%] mx-auto">
     <!-- Header Controls -->
-    <div v-if="story" class="bg-card border-b border-border p-4">
-      <div class="flex justify-between items-center">
-        <div class="flex items-center space-x-4">
-          <Button variant="ghost" @click="navigateTo('/')">
-            <ArrowLeft class="mr-2 h-4 w-4" />
-            Back to Home
-          </Button>
-          <div v-if="!loading">
-            <h1 class="text-xl font-bold text-foreground">
-              {{ story?.title }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-              {{ story?.theme }} theme
-            </p>
-          </div>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <Button
+          class="cursor-pointer"
+          variant="ghost"
+          @click="navigateTo('/stories')"
+        >
+          <ArrowLeft class="w-8 h-8" />
+        </Button>
+        <div v-if="!loading">
+          <h1 class="text-xl font-bold text-stone-700">
+            {{ story?.title }}
+          </h1>
         </div>
-        <div class="flex items-center space-x-2">
-          <Button
-            v-if="appMode === 'viewing'"
-            @click="startEditing"
-            variant="outline"
-          >
-            Edit Story
-          </Button>
-          <Button
-            v-if="appMode === 'viewing' && story?.status === 'completed' && !story?.is_published"
-            @click="publishStory"
-            variant="default"
-            :disabled="publishingStory"
-          >
-            Publish Story
-          </Button>
-          <Button
-            v-if="appMode === 'viewing' && story?.status === 'completed' && story?.is_published"
-            @click="unpublishStory"
-            variant="outline"
-            :disabled="publishingStory"
-          >
-            Unpublish
-          </Button>
-          <Button
-            v-if="appMode === 'viewing' && story?.is_published"
-            @click="openPublishedStory"
-            variant="ghost"
-            size="sm"
-          >
-            <ExternalLink class="h-4 w-4" />
-          </Button>
-          <Button
-            v-if="appMode === 'editing'"
-            @click="saveEdits"
-            variant="default"
-          >
-            Save Changes
-          </Button>
-          <Button
-            v-if="appMode === 'editing'"
-            @click="cancelEditing"
-            variant="outline"
-          >
-            Cancel
-          </Button>
-          <div
-            v-if="!loading && story"
-            class="flex items-center space-x-2 ml-4"
-          >
-            <div
-              :class="['w-2 h-2 rounded-full', getStatusColor(story?.status)]"
-            />
-            <span class="text-sm text-muted-foreground">{{
-              getStatusText(story?.status)
-            }}</span>
-          </div>
-        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <Button
+          v-if="appMode === 'viewing'"
+          @click="startEditing"
+          variant="outline"
+          size="sm"
+          class="cursor-pointer"
+        >
+          Edit
+        </Button>
+        <Button
+          v-if="
+            appMode === 'viewing' &&
+            story?.status === 'completed' &&
+            !story?.is_published
+          "
+          @click="publishStory"
+          variant="default"
+          :disabled="publishingStory"
+          size="sm"
+          class="cursor-pointer"
+        >
+          Publish
+        </Button>
+        <Button
+          v-if="
+            appMode === 'viewing' &&
+            story?.status === 'completed' &&
+            story?.is_published
+          "
+          @click="unpublishStory"
+          variant="outline"
+          :disabled="publishingStory"
+          size="sm"
+          class="cursor-pointer"
+        >
+          Unpublish
+        </Button>
+        <Button
+          v-if="appMode === 'viewing' && story?.is_published"
+          @click="openPublishedStory"
+          variant="ghost"
+          size="sm"
+          class="cursor-pointer"
+        >
+          <ExternalLink class="w-4 h-4" />
+        </Button>
+        <Button
+          v-if="appMode === 'editing'"
+          @click="saveEdits"
+          variant="default"
+          size="sm"
+          class="cursor-pointer"
+        >
+          Save Changes
+        </Button>
+        <Button
+          v-if="appMode === 'editing'"
+          @click="cancelEditing"
+          variant="outline"
+          size="sm"
+          class="cursor-pointer"
+        >
+          Cancel
+        </Button>
       </div>
     </div>
 
     <!-- Main Content Area -->
-    <div class="flex flex-1">
+    <div class="mt-4">
       <!-- Story Display Area -->
       <div
-        :class="`flex-1 bg-muted/30 p-6 overflow-y-auto ${
+        :class="`flex-1 p-6 overflow-y-auto ${
           appMode === 'editing' ? 'pr-0 pb-6' : 'pb-6'
         }`"
       >
         <!-- Loading State -->
         <div v-if="loading" class="flex items-center justify-center h-full">
           <div class="text-center text-muted-foreground">
-            <Loader2 class="h-8 w-8 animate-spin mx-auto mb-4" />
+            <Loader2 class="w-8 h-8 mx-auto mb-4 animate-spin" />
             <p>Loading story...</p>
           </div>
         </div>
@@ -97,7 +103,7 @@
         <!-- Error State -->
         <div v-else-if="error" class="flex items-center justify-center h-full">
           <div class="text-center text-muted-foreground">
-            <div class="text-4xl mb-4">⚠️</div>
+            <div class="mb-4 text-4xl">⚠️</div>
             <p>Story not found or failed to load.</p>
             <Button variant="outline" @click="navigateTo('/')" class="mt-4">
               Back to Home
@@ -465,9 +471,9 @@ const unpublishStory = async () => {
 
 const openPublishedStory = () => {
   if (!story.value?.public_id) return;
-  
+
   const publishedUrl = `${window.location.origin}/published/${story.value.public_id}`;
-  window.open(publishedUrl, '_blank');
+  window.open(publishedUrl, "_blank");
 };
 
 useHead(() => ({

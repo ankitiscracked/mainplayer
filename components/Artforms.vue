@@ -1,57 +1,46 @@
 <template>
   <div class="artforms">
-    <h4 class="text-lg font-medium mb-4">Choose your artform</h4>
-
     <div v-if="isLoading" class="flex items-center justify-center p-8">
       <div
-        class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"
+        class="w-8 h-8 border-b-2 border-gray-900 rounded-full animate-spin"
       ></div>
       <span class="ml-2">Loading artforms...</span>
     </div>
 
-    <div v-else-if="error" class="text-red-500 p-4">
+    <div v-else-if="error" class="p-4 text-red-500">
       Failed to load artforms: {{ error }}
     </div>
 
-    <div v-else-if="!data || data.length === 0" class="text-gray-500 p-4">
+    <div v-else-if="!data || data.length === 0" class="p-4 text-gray-500">
       No artforms found.
     </div>
 
-    <div v-else class="grid grid-cols-4 2xl:grid-cols-5 gap-8">
-      <div
+    <div v-else class="grid grid-cols-4 gap-8 2xl:grid-cols-5">
+      <button
         v-for="artform in data"
         :key="artform.id"
-        class="rounded-md hover:bg-secondary cursor-pointer flex flex-col items-center"
+        class="flex flex-col items-center rounded-md cursor-pointer hover:bg-secondary"
         @click="selectArtform(artform)"
+        :class="{
+          'outline-[1.5px] outline-offset-2 bg-secondary outline-stone-500':
+            props.selectedArtform?.id === artform.id,
+        }"
       >
         <img
           :src="`${artformImagesEndpoint}/artform_image_${artform.id}`"
           :alt="artform.name"
           class="object-cover rounded-lg"
         />
-        <div class="mt-2 p-1">
-          <h3 class="text-sm mb-2">
+        <div class="p-1 mt-2">
+          <h3 class="mb-2 text-sm">
             {{ artform.name }}
           </h3>
 
-          <p class="text-gray-600 text-xs leading-relaxed">
+          <p class="text-xs leading-relaxed text-gray-600">
             {{ artform.description }}
           </p>
         </div>
-      </div>
-    </div>
-
-    <div class="mt-12">
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-medium"
-          >Do you want help in rewriting your story?</span
-        >
-        <Switch v-model="isHelpNeeded" class="cursor-pointer" />
-      </div>
-      <p class="text-sm text-gray-500">
-        You story will be broken into coherent chunks maintaning the tone and
-        style of the original story.
-      </p>
+      </button>
     </div>
   </div>
 </template>
@@ -59,8 +48,18 @@
 <script setup lang="ts">
 import { useQuery } from "@tanstack/vue-query";
 import type { Artform } from "~/types";
+
+const emit = defineEmits<{
+  (e: "artform-selected", artform: Artform | null): void;
+}>();
+
+const props = defineProps<{
+  selectedArtform: Artform | null;
+}>();
+
+console.log("selected artform", props.selectedArtform);
+
 const { $supabase } = useNuxtApp();
-const isHelpNeeded = ref(false);
 const artformImagesEndpoint =
   "https://pub-87b983211aeb4fafb61f7e14a590db3f.r2.dev";
 // Fetch artforms
@@ -77,10 +76,12 @@ const { data, isLoading, error } = useQuery<Artform[]>({
 
 // Select artform handler
 const selectArtform = (artform: Artform) => {
-  // Handle artform selection
-  console.log("Selected artform:", artform);
-  // You can emit an event or handle the selection based on your needs
-  // Example: emit('artform-selected', artform)
+  emit(
+    "artform-selected",
+    props.selectedArtform && artform.id === props.selectedArtform.id
+      ? null
+      : artform
+  );
 };
 </script>
 

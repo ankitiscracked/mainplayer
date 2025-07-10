@@ -51,7 +51,8 @@ function createWavBuffer(
 
 export const generateVoiceover = async (
   text: string,
-  geminiApiKey: string
+  geminiApiKey: string,
+  voiceoverName: string
 ): Promise<Buffer> => {
   try {
     const ai = new GoogleGenAI({ apiKey: geminiApiKey });
@@ -63,7 +64,7 @@ export const generateVoiceover = async (
         responseModalities: ["AUDIO"],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: "Despina" },
+            prebuiltVoiceConfig: { voiceName: voiceoverName },
           },
         },
       },

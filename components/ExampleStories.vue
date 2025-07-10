@@ -1,7 +1,5 @@
 <template>
   <div class="published-stories">
-    <h4 class="text-lg font-medium mb-4">Get inspired by these stories</h4>
-
     <div v-if="isLoading" class="flex items-center justify-center p-8">
       <div
         class="animate-spin rounded-full h-8 w-8 border-b-2 border-stone-900"

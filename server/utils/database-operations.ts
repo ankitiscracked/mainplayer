@@ -19,7 +19,7 @@ function createNormalizedActs(
 }
 
 export async function updateStoryStatus(
-  storyId: string,
+  storyId: number,
   status: "generating" | "completed" | "failed"
 ) {
   const { error } = await supabaseAdmin
@@ -34,7 +34,7 @@ export async function updateStoryStatus(
 }
 
 export async function saveStoryActs(
-  storyId: string,
+  storyId: number,
   acts: StoryAct[],
   userId: string
 ) {
@@ -62,7 +62,7 @@ export async function saveStoryActs(
 export async function createStoryWithoutActs(
   story: StoryRecord,
   userId: string
-): Promise<string> {
+): Promise<number> {
   try {
     // Create new story without acts
     const { data: newStory, error: storyError } = await supabaseAdmin

@@ -1,6 +1,11 @@
 <template>
   <Button
-    @click="togglePlayPause"
+    @click="
+      (e: MouseEvent) => {
+        e.stopPropagation();
+        togglePlayPause();
+      }
+    "
     variant="ghost"
     size="sm"
     class="cursor-pointer hover:bg-stone-200"

@@ -2,7 +2,7 @@
   <div
     class="xl:w-[70%] bg-white shadow-xs mx-auto border border-stone-200 rounded-md p-2"
   >
-    <div class="flex-1 relative">
+    <div class="relative flex-1">
       <Textarea
         v-model="userInput"
         placeholder="Describe what you're feeling or what's happening in your life right now..."
@@ -10,15 +10,15 @@
       />
       <div
         v-if="userInput && userInput.length > 0"
-        class="absolute bottom-2 right-2 text-xs text-muted-foreground"
+        class="absolute text-xs bottom-2 right-2 text-muted-foreground"
       >
         {{ (userInput || "").length }} characters
       </div>
     </div>
-    <div class="flex justify-between items-center gap-4">
+    <div class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <Select v-model="selectedMode">
-          <SelectTrigger class="p-2 border-none hover:bg-stone-100 text-xs">
+          <SelectTrigger class="p-2 text-xs border-none hover:bg-stone-100">
             <SelectValue placeholder="Mode" />
           </SelectTrigger>
           <SelectContent>
@@ -41,15 +41,15 @@
           size="icon"
           class="flex items-center rounded-lg cursor-pointer"
         >
-          <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
-          <SendHorizonal v-else />
+          <Loader2 v-if="loading" class="w-4 h-4 animate-spin" />
+          <Settings v-else />
         </Button>
       </div>
     </div>
   </div>
   <div
     v-if="!hasValidSelection && userInput && userInput.length > 0"
-    class="mt-2 text-sm text-orange-600 flex items-center"
+    class="flex items-center mt-2 text-sm text-orange-600"
   >
     <AlertTriangle class="w-4 h-4 mr-1" />
     Please select a story template or customize your style options
@@ -59,7 +59,12 @@
 <script setup lang="ts">
 import type { StoryInputs, StoryWithActs } from "~/types";
 import { toast } from "vue-sonner";
-import { Loader2, SendHorizonal, AlertTriangle } from "lucide-vue-next";
+import {
+  Loader2,
+  SendHorizonal,
+  AlertTriangle,
+  Settings,
+} from "lucide-vue-next";
 import { onUnmounted } from "vue";
 import { nanoid } from "nanoid";
 

@@ -1,5 +1,5 @@
 import { GenerateContentResponse, GoogleGenAI } from "@google/genai";
-import type { CharacterDescriptions } from "~/types";
+import type { CharacterDescriptions, StoryLayout } from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { Modality } from "@google/genai";
 import _ from "lodash";
@@ -53,6 +53,26 @@ function extractImageDataFromResponse(
   }
 }
 
+export async function generateSingleImageWithWorkersAI(
+  prompt: string,
+  event: any,
+  aspectRatio: string
+): Promise<string> {
+  console.log("\n\nprompt:\n", prompt);
+
+  const AI = event.context.cloudflare?.env?.AI;
+  const response = await AI.run("@cf/black-forest-labs/flux-1-schnell", {
+    prompt,
+    aspect_ratio: aspectRatio,
+  });
+
+  if (!response.image) {
+    throw new Error("No image generated in response");
+  }
+
+  return response.image;
+}
+
 export async function generateSingleImageUsingImagen(
   prompt: string,
   apiKey?: string
@@ -100,10 +120,11 @@ export async function generateSingleImageUsingGemini(
 
 export async function generateImages(
   visualPrompts: string[],
-  apiKey?: string
+  event: any,
+  aspectRatio: string
 ): Promise<string[]> {
   const imageGenerationPromises = visualPrompts.map(async (prompt) => {
-    return generateSingleImageUsingImagen(prompt, apiKey);
+    return generateSingleImageWithWorkersAI(prompt, event, aspectRatio);
   });
 
   try {

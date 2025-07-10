@@ -1,9 +1,16 @@
+import { z } from "zod";
+import { transcribeStoryActs } from "~/server/utils/audio-transcription";
 import { extractCharacterDescriptions } from "~/server/utils/character-extraction";
 import {
   createStoryWithoutActs,
   saveStoryActs,
   updateStoryStatus,
 } from "~/server/utils/database-operations";
+import { emitProgress } from "~/server/utils/progress-emitter";
+import {
+  generateImageActs,
+  generateVideoActs,
+} from "~/server/utils/story-generation";
 import {
   generateTitle,
   getStoryStructure,
@@ -11,37 +18,15 @@ import {
 import { getUserGeminiApiKey } from "~/server/utils/user-api-key";
 import {
   CharacterDescriptions,
+  layoutSchema,
   StoryAct,
+  StoryLayout,
+  storyPayload,
   StoryRecord,
   StoryStructure,
   StoryWithActs,
   TemplateData,
 } from "~/types";
-import {
-  generateVideoActs,
-  generateImageActs,
-} from "~/server/utils/story-generation";
-import { transcribeStoryActs } from "~/server/utils/audio-transcription";
-import { storyTemplates } from "~/lib/story-templates";
-import { z } from "zod";
-import { emitProgress } from "~/server/utils/progress-emitter";
-import { artisticStyles } from "~/lib/story-options";
-import { moods } from "~/lib/story-options";
-import { settings } from "~/lib/story-options";
-
-const storyMode = z.enum(["comic", "video"]);
-
-const storyPayload = z.object({
-  storyTemplateId: z.number().optional(),
-  artisticStyleId: z.number().optional(),
-  moodId: z.number().optional(),
-  settingId: z.number().optional(),
-  input: z.string(),
-  storyId: z.string().optional(),
-  storyGenerationId: z.string().optional(),
-  mode: storyMode,
-  enableVoiceover: z.boolean().optional().default(false),
-});
 
 export default defineEventHandler(async (event) => {
   const result = await readValidatedBody(event, storyPayload.safeParse);
@@ -55,15 +40,16 @@ export default defineEventHandler(async (event) => {
   }
 
   const {
-    storyTemplateId,
-    artisticStyleId,
-    moodId,
-    settingId,
     input,
     storyId,
     storyGenerationId,
+    artformId,
+    isRewritingNeeded,
+    isVoiceoverNeeded,
+    voiceoverName,
+    isSubtitleNeeded,
+    layout,
     mode,
-    enableVoiceover,
   } = result.data;
 
   try {
@@ -81,41 +67,6 @@ export default defineEventHandler(async (event) => {
       0
     );
 
-    // Determine theme and template data
-    let templateData: TemplateData = {
-      artisticStyle: "",
-      mood: "",
-      setting: "",
-      description: "",
-    };
-
-    if (storyTemplateId) {
-      const template = storyTemplates.find((t) => t.id === storyTemplateId);
-      if (template) {
-        templateData = {
-          artisticStyle: template.artisticStyle,
-          mood: template.mood,
-          setting: template.setting,
-          description: template.description,
-        };
-      }
-    } else if (artisticStyleId || moodId || settingId) {
-      const artisticStyle = artisticStyles.find(
-        (s) => s.id === artisticStyleId
-      )!;
-      const mood = moods.find((m) => m.id === moodId);
-      const setting = settings.find((s) => s.id === settingId);
-
-      templateData = {
-        artisticStyle: artisticStyle.name,
-        mood: mood?.name,
-        setting: setting?.name,
-        description: artisticStyle.description,
-      };
-    }
-
-    console.log("templateData", templateData);
-
     const geminiApiKey = await getUserGeminiApiKey(event.context.user.id);
 
     // Emit progress for character extraction
@@ -130,8 +81,6 @@ export default defineEventHandler(async (event) => {
     const characterDescriptions: CharacterDescriptions =
       await extractCharacterDescriptions(input, geminiApiKey);
 
-    console.log("character descriptions", characterDescriptions);
-
     // Emit progress for story structure
     await emitProgress(
       storyGenerationId || "",
@@ -142,10 +91,9 @@ export default defineEventHandler(async (event) => {
 
     let storyStructure: StoryStructure = await getStoryStructure(
       input,
-      geminiApiKey
+      geminiApiKey,
+      isRewritingNeeded
     );
-
-    console.log("story structure", storyStructure);
 
     let acts: StoryAct[] = [];
 
@@ -155,7 +103,7 @@ export default defineEventHandler(async (event) => {
         input,
         mode,
         characterDescriptions,
-        enableVoiceover
+        isVoiceoverNeeded
       );
       currentStoryId = await createStoryWithoutActs(
         story,
@@ -174,17 +122,19 @@ export default defineEventHandler(async (event) => {
     if (mode === "video") {
       acts = await generateVideoActs(storyStructure, currentStoryId);
     } else {
+      const aspectRatio = getAspectRatio(layout);
       acts = await generateImageActs(
         storyStructure,
         characterDescriptions,
         geminiApiKey,
         currentStoryId,
-        templateData,
-        enableVoiceover
+        artformId,
+        isVoiceoverNeeded,
+        voiceoverName,
+        event,
+        aspectRatio
       );
     }
-
-    console.log("generated acts");
 
     // Emit progress for finalizing
     await emitProgress(
@@ -211,7 +161,7 @@ export default defineEventHandler(async (event) => {
     );
 
     // Run transcription in background for acts with voiceover URLs (only if voiceover is enabled)
-    if (enableVoiceover) {
+    if (isSubtitleNeeded) {
       event.waitUntil(transcribeStoryActs(savedActs!, event));
     }
 
@@ -219,7 +169,7 @@ export default defineEventHandler(async (event) => {
       input,
       mode,
       characterDescriptions,
-      enableVoiceover
+      isVoiceoverNeeded
     );
     return {
       ...story,
@@ -254,4 +204,17 @@ function createStory(
     voiceovers_generated: enableVoiceover,
     status: "completed",
   } as StoryRecord;
+}
+
+function getAspectRatio(layout: StoryLayout) {
+  switch (layout) {
+    case "square":
+      return "1:1";
+    case "landscape":
+      return "16:9";
+    case "portrait":
+      return "9:16";
+    default:
+      return "1:1";
+  }
 }

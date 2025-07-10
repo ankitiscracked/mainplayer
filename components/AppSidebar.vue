@@ -1,20 +1,26 @@
 <template>
-  <Sidebar class="border-none bg-white p-4 rounded-lg">
+  <Sidebar variant="floating">
     <SidebarHeader>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton @click="navigateTo('/')" size="lg">
+          <SidebarMenuButton
+            @click="navigateTo('/')"
+            size="lg"
+            class="cursor-pointer"
+          >
             <div
-              class="flex aspect-square items-center justify-center rounded-lg bg-white text-sidebar-primary-foreground"
+              class="flex items-center justify-center bg-white rounded-lg aspect-square text-sidebar-primary-foreground"
             >
               <img
                 src="/assets/mainplayer_logo.png"
                 alt="mainplayer"
-                class="size-10 rounded-md"
+                class="rounded-md size-10"
               />
             </div>
-            <div class="grid flex-1 text-left text-sm leading-tight">
-              <span class="truncate font-semibold text-2xl">mainplayer</span>
+            <div class="grid flex-1 text-sm leading-tight text-left">
+              <span class="text-2xl font-semibold truncate text-stone-700"
+                >mainplayer</span
+              >
             </div>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -24,13 +30,16 @@
       <SidebarGroup>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton @click="navigateTo('/')">
+            <SidebarMenuButton @click="navigateTo('/')" class="cursor-pointer">
               <Home class="size-4" />
               <span>Home</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton @click="navigateTo('/stories')">
+            <SidebarMenuButton
+              @click="navigateTo('/stories')"
+              class="cursor-pointer"
+            >
               <FileText class="size-4" />
               <span>Stories</span>
               <SidebarMenuBadge v-if="storyCount > 0">{{
@@ -39,7 +48,10 @@
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton @click="navigateTo('/settings')">
+            <SidebarMenuButton
+              @click="navigateTo('/settings')"
+              class="cursor-pointer"
+            >
               <Settings class="size-4" />
               <span>Settings</span>
             </SidebarMenuButton>
@@ -52,7 +64,7 @@
         <SidebarMenuItem>
           <SidebarMenuButton
             @click="handleSignOut"
-            class="text-destructive hover:text-destructive hover:bg-destructive/10"
+            class="cursor-pointer text-destructive hover:text-destructive hover:bg-destructive/10"
           >
             <LogOut class="size-4" />
             <span>Sign Out</span>
@@ -64,21 +76,20 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { useQuery } from "@tanstack/vue-query";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Home, FileText, LogOut, Settings } from "lucide-vue-next";
+import { useQuery } from "@tanstack/vue-query";
+import { FileText, Home, LogOut, Settings } from "lucide-vue-next";
+import { computed } from "vue";
 import { toast } from "vue-sonner";
 
 const { getAllStories } = useStories();

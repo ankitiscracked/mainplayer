@@ -4,6 +4,7 @@ import type {
   ThemeStyles,
   CharacterDescriptions,
   TemplateData,
+  Artform,
 } from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { GoogleGenAI } from "@google/genai";
@@ -18,7 +19,10 @@ export const themeStyles: ThemeStyles = {
     "Abstract art style using colors, shapes, and forms to represent emotions and concepts",
 };
 
-export function createStoryPrompt(input: string) {
+export function createStoryPrompt(
+  input: string,
+  isRewriteNeeded: boolean = false
+) {
   const wordCount = input.split(" ").length;
   let suggestedChunks = "";
 
@@ -33,7 +37,8 @@ export function createStoryPrompt(input: string) {
     suggestedChunks = "Break this into 12-16 meaningful story chunks.";
   }
 
-  return `You are a skilled storyteller. Take the following user input and transform it into a coherent, engaging story while preserving the original writing style, tone, and theme.
+  if (isRewriteNeeded) {
+    return `You are a skilled storyteller. Take the following user input and transform it into a coherent, engaging story while preserving the original writing style, tone, and theme.
   
   User Input:
   "${input}"
@@ -48,6 +53,24 @@ export function createStoryPrompt(input: string) {
   
   IMPORTANT: The "sceneDescription" should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted.
   Example sceneDescription: "A young woman with brown curly hair hesitantly reaches for an old wooden door handle, her face showing nervousness and anticipation, warm golden light spilling from behind the door"`;
+  } else {
+    return `You are a skilled editor. Take the following user input and break it into meaningful chunks while retaining the original mood, tone, and style. Correct any semantic or grammatical mistakes without changing the core meaning.
+  
+  User Input:
+  "${input}"
+  
+  Instructions:
+  1. ${suggestedChunks} Each chunk should represent a meaningful part of the content that maintains coherent structure
+  2. Break the content into logical segments that flow naturally from one to the next
+  3. Retain the original mood, tone, and emotional style throughout
+  4. Correct any semantic or grammatical mistakes while preserving the original meaning
+  5. Maintain narrative flow and coherence between chunks
+  6. Preserve all specific details, emotions, or themes from the original input
+  7. Do not add new characters, plot elements, or content that wasn't in the original input
+  
+  IMPORTANT: The "sceneDescription" should be detailed enough for image generation, focusing on visual elements, setting, mood, and any characters or objects that should be depicted.
+  Example sceneDescription: "A young woman with brown curly hair hesitantly reaches for an old wooden door handle, her face showing nervousness and anticipation, warm golden light spilling from behind the door"`;
+  }
 }
 
 export function createStorySchema() {
@@ -75,7 +98,7 @@ export function createStorySchema() {
 export function createIndividualImagePrompts(
   storyStructure: StoryStructure,
   characterDescriptions: CharacterDescriptions,
-  templateData: TemplateData
+  artform: Artform
 ) {
   const characterPrompt = characterDescriptions
     ? formatCharacterDescriptionsForPrompt(characterDescriptions)
@@ -83,13 +106,10 @@ export function createIndividualImagePrompts(
 
   return storyStructure.acts.map((act: StoryAct, index: number) => {
     return `
-  Scene Description:
   ${act.scene_description}
 
-  Visual Style:
-  ${createVisualStylePrompt(templateData)}
+  ${artform.image_generation_prompt}
 
-  Character Details:
   ${characterPrompt}`;
   });
 }
@@ -122,11 +142,15 @@ export function generateTitle(input: string): string {
   );
 }
 
-export async function getStoryStructure(input: string, geminiApiKey: string) {
+export async function getStoryStructure(
+  input: string,
+  geminiApiKey: string,
+  isRewriteNeeded: boolean = false
+) {
   const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
   // Generate story structure using Gemini structured output
-  const storyPrompt = createStoryPrompt(input);
+  const storyPrompt = createStoryPrompt(input, isRewriteNeeded);
   const storySchema = createStorySchema();
 
   const storyResponse = await ai.models.generateContent({

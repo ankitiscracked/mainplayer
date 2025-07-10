@@ -63,7 +63,7 @@ export const uploadImageToR2 = async (
 };
 
 export const generateUniqueFileName = (
-  storyId: string,
+  storyId: number,
   actIndex: number
 ): string => {
   return `${storyId}/act_${actIndex}.png`;
@@ -77,7 +77,7 @@ export const uploadVoiceoverToR2 = async (
 };
 
 export const generateVoiceoverFileName = (
-  storyId: string,
+  storyId: number,
   actIndex: number
 ): string => {
   return `${storyId}/act_${actIndex}.wav`;

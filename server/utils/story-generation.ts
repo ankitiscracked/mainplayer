@@ -12,10 +12,11 @@ import { generateImages } from "./gemini-image-generation";
 import { generateVideosWithLuma } from "./luma-video-generation";
 import { createIndividualImagePrompts } from "./story-preparation";
 import { generateVoiceoverFileName, uploadVoiceoverToR2 } from "~/lib/r2";
+import _ from "lodash";
 
 export async function generateVideoActs(
   storyStructure: StoryStructure,
-  storyId: string
+  storyId: number
 ): Promise<StoryAct[]> {
   // Set up acts with story structure
   const acts = storyStructure.acts.map((act, index) => ({
@@ -38,33 +39,51 @@ export async function generateImageActs(
   storyStructure: StoryStructure,
   characterDescriptions: CharacterDescriptions,
   geminiApiKey: string,
-  storyId: string,
-  templateData: TemplateData,
-  enableVoiceover: boolean = false
+  storyId: number,
+  artformId: number,
+  isVoiceoverNeeded: boolean = false,
+  voiceoverName: string | undefined,
+  event: any,
+  aspectRatio: string
 ): Promise<StoryAct[]> {
+  const { data: artform, error } = await supabaseAdmin
+    .from("artforms")
+    .select("*")
+    .eq("id", artformId)
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
   // Create image prompts for each act
   const imagePrompts = createIndividualImagePrompts(
     storyStructure,
     characterDescriptions,
-    templateData
+    artform
   );
 
   // Generate images using Gemini
-  const base64Images = await generateImages(imagePrompts, geminiApiKey);
-
-  console.log("generated images");
+  const base64Images = await generateImages(imagePrompts, event, aspectRatio);
 
   // Process generated images and upload to R2 (images only)
   const imageUrls = await saveImagesToR2(base64Images, storyStructure, storyId);
 
   console.log("saved images to R2");
 
+  if (isVoiceoverNeeded && _.isEmpty(voiceoverName))
+    throw createError({
+      statusCode: 400,
+      message: "A voiceover name is required if voiceovers are enabled",
+    });
+
   // Generate voiceovers for all acts
-  const voiceoverUrls = enableVoiceover
+  const voiceoverUrls = isVoiceoverNeeded
     ? await generateAndSaveVoiceovers(
         storyStructure.acts,
         storyId,
-        geminiApiKey
+        geminiApiKey,
+        voiceoverName!
       )
     : [];
 
@@ -79,13 +98,18 @@ export async function generateImageActs(
 
 export async function generateAndSaveVoiceovers(
   acts: StoryAct[],
-  storyId: string,
-  geminiApiKey: string
+  storyId: number,
+  geminiApiKey: string,
+  voiceoverName: string
 ): Promise<string[]> {
   // Generate voiceovers for all acts concurrently
   const voiceoverPromises = acts.map(async (act, index) => {
     try {
-      const voiceover = await generateVoiceover(act.text, geminiApiKey);
+      const voiceover = await generateVoiceover(
+        act.text,
+        geminiApiKey,
+        voiceoverName
+      );
       const fileName = generateVoiceoverFileName(storyId, index);
       const voiceoverUrl = await uploadVoiceoverToR2(voiceover, fileName);
       return voiceoverUrl;
@@ -102,7 +126,7 @@ export async function generateAndSaveVoiceovers(
 async function saveImagesToR2(
   base64Images: string[],
   storyStructure: any,
-  storyId: string
+  storyId: number
 ): Promise<{ imageUrls: string[] }> {
   // Process all images concurrently
   const uploadPromises = base64Images.map(async (base64Image, i) => {
