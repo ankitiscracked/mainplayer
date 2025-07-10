@@ -1,15 +1,9 @@
 <template>
   <div class="space-y-6">
-    <div class="text-center">
-      <h2 class="text-2xl font-bold mb-2 text-foreground">
-        {{ story.title }}
-      </h2>
-    </div>
-
-    <div class="flex flex-col items-center max-w-max mx-auto space-y-6">
+    <div class="flex flex-col items-center mx-auto space-y-6 max-w-max">
       <!-- Current Act Image Display -->
       <div
-        class="relative w-full lg:h-[36rem] 2xl:h-[48rem] rounded-sm overflow-hidden"
+        class="relative w-full lg:h-[36rem] 2xl:h-[38rem] rounded-sm overflow-hidden shadow-sm"
       >
         <Transition name="fade" mode="out-in">
           <img
@@ -17,7 +11,7 @@
             :key="currentActIndex"
             :src="currentAct.image_url"
             :alt="`Act ${currentActIndex + 1}`"
-            class="w-full h-full object-cover rounded-sm"
+            class="object-cover w-full h-full rounded-sm"
             @error="handleImageError"
           />
         </Transition>
@@ -25,7 +19,7 @@
         <!-- Text overlay for current act (only show if no VTT subtitles) -->
         <div
           v-if="currentAct?.text && !currentAct?.transcript?.vtt"
-          class="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-4"
+          class="absolute bottom-0 left-0 right-0 p-4 text-white bg-black/70"
         >
           <p class="text-sm font-medium">{{ currentAct.text }}</p>
         </div>
@@ -33,10 +27,10 @@
         <!-- VTT Subtitles overlay -->
         <div
           v-if="currentAct?.transcript?.vtt && currentSubtitle"
-          class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4"
+          class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent"
         >
           <p
-            class="text-yellow-400 text-center text-xl 2xl:text-2xl italic font-medium drop-shadow-lg"
+            class="text-xl italic font-medium text-center text-yellow-400 2xl:text-2xl drop-shadow-lg"
           >
             {{ currentSubtitle }}
           </p>
@@ -46,19 +40,39 @@
       <!-- Audio Player Controls -->
       <div class="w-full max-w-md">
         <!-- Play/Pause Button -->
-        <div class="flex justify-center">
+        <div class="flex items-center justify-between">
+          <Button
+            @click="previousAct"
+            :disabled="currentActIndex === 0"
+            variant="outline"
+            size="sm"
+            class="cursor-pointer hover:bg-secondary"
+          >
+            <ChevronLeftIcon class="w-4 h-4" />
+          </Button>
+
           <Button
             @click="togglePlayPause"
             :disabled="!hasAudioTracks"
             size="lg"
-            class="rounded-full w-12 h-12"
+            class="w-10 h-10 rounded-md cursor-pointer"
           >
             <component :is="isPlaying ? PauseIcon : PlayIcon" class="w-6 h-6" />
+          </Button>
+
+          <Button
+            @click="nextAct"
+            :disabled="currentActIndex === totalActs - 1"
+            variant="outline"
+            size="sm"
+            class="cursor-pointer hover:bg-secondary"
+          >
+            <ChevronRightIcon class="w-4 h-4" />
           </Button>
         </div>
 
         <!-- Progress Bar -->
-        <div class="space-y-2">
+        <div class="mt-4 space-y-2">
           <div class="flex justify-between text-sm text-muted-foreground">
             <span>Act {{ currentActIndex + 1 }} of {{ totalActs }}</span>
             <span
@@ -68,37 +82,14 @@
           </div>
 
           <div
-            class="w-full bg-muted rounded-full h-2 cursor-pointer"
+            class="w-full h-2 rounded-full cursor-pointer bg-muted"
             @click="seekToPosition"
           >
             <div
-              class="bg-primary h-2 rounded-full transition-all duration-300"
+              class="h-2 transition-all duration-300 rounded-full bg-primary"
               :style="{ width: `${progress}%` }"
             ></div>
           </div>
-        </div>
-
-        <!-- Act Navigation -->
-        <div class="flex justify-between items-center mt-4">
-          <Button
-            @click="previousAct"
-            :disabled="currentActIndex === 0"
-            variant="secondary"
-            size="sm"
-          >
-            <ChevronLeftIcon class="w-4 h-4 mr-1" />
-            Previous
-          </Button>
-
-          <Button
-            @click="nextAct"
-            :disabled="currentActIndex === totalActs - 1"
-            variant="secondary"
-            size="sm"
-          >
-            Next
-            <ChevronRightIcon class="w-4 h-4 ml-1" />
-          </Button>
         </div>
       </div>
 
@@ -132,6 +123,11 @@ import {
 const props = defineProps<{
   story: StoryWithActs;
 }>();
+
+const imageLoading = ref(true);
+const handleLoaded = () => {
+  imageLoading.value = false;
+};
 
 const acts = computed(() => props.story.acts);
 const totalActs = computed(() => acts.value.length);

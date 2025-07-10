@@ -84,11 +84,12 @@
       </div>
     </div>
 
+    <Separator class="my-4" />
     <!-- Main Content Area -->
-    <div class="mt-4">
+    <div>
       <!-- Story Display Area -->
       <div
-        :class="`flex-1 p-6 overflow-y-auto ${
+        :class="`flex-1 overflow-y-auto ${
           appMode === 'editing' ? 'pr-0 pb-6' : 'pb-6'
         }`"
       >

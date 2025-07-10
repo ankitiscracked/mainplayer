@@ -1,26 +1,12 @@
 <template>
   <div class="space-y-6">
     <!-- Mode Toggle (Top Right) -->
-    <div v-if="story.voiceovers_generated" class="flex justify-end">
-      <div class="flex items-center p-1 space-x-1 rounded-lg bg-muted">
-        <Button
-          @click="currentMode = 'comic'"
-          :variant="currentMode === 'comic' ? 'default' : 'ghost'"
-          size="sm"
-          class="px-3"
-        >
-          <BookOpenIcon class="w-4 h-4" />
-        </Button>
-        <Button
-          v-if="story.voiceovers_generated"
-          @click="currentMode = 'voice'"
-          :variant="currentMode === 'voice' ? 'default' : 'ghost'"
-          size="sm"
-          class="px-3"
-        >
-          <Volume2Icon class="w-4 h-4" />
-        </Button>
-      </div>
+    <div class="flex justify-between" v-if="publishedPage">
+      <span class="text-lg font-semibold">{{ story.title }}</span>
+      <StoryModeTabs :story="story" v-model:story-mode="currentMode" />
+    </div>
+    <div v-else class="flex justify-end">
+      <StoryModeTabs :story="story" v-model:story-mode="currentMode" />
     </div>
 
     <!-- Comic Mode -->
@@ -63,16 +49,6 @@
           </div>
 
           <!-- Voiceover audio player -->
-          <audio
-            :src="act.voiceover_url"
-            controls
-            class="max-w-full mx-auto"
-            @error="handleAudioError($event)"
-            v-if="act.voiceover_url"
-          >
-            Your browser does not support the audio element.
-          </audio>
-
           <h4
             class="text-lg font-semibold text-center 2xl:text-xl text-foreground"
           >
@@ -84,25 +60,23 @@
 
     <!-- Voice Mode -->
     <VoiceMode
-      v-else-if="currentMode === 'voice' && story.enable_voiceover"
+      v-else-if="currentMode === 'voice' && story.voiceovers_generated"
       :story="story"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import VoiceMode from "@/components/VoiceMode.vue";
-import type { StoryWithActs } from "~/types";
-import { BookOpenIcon, Volume2Icon } from "lucide-vue-next";
+import type { StoryViewMode, StoryWithActs } from "~/types";
 
 const props = defineProps<{
   story: StoryWithActs;
+  publishedPage?: boolean;
 }>();
 
 const acts = computed(() => props.story.acts);
-const currentMode = ref<"comic" | "voice">("comic");
+const currentMode = ref<StoryViewMode>("comic");
 
 // Handle image loading errors
 const handleImageError = (event: Event) => {

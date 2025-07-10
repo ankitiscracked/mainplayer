@@ -69,8 +69,6 @@ export async function generateImageActs(
   // Process generated images and upload to R2 (images only)
   const imageUrls = await saveImagesToR2(base64Images, storyStructure, storyId);
 
-  console.log("saved images to R2");
-
   if (isVoiceoverNeeded && _.isEmpty(voiceoverName))
     throw createError({
       statusCode: 400,
@@ -120,7 +118,11 @@ export async function generateAndSaveVoiceovers(
   });
 
   console.log("generated voiceovers");
-  return (await Promise.all(voiceoverPromises)) as string[];
+  const voiceoverUrls = (await Promise.all(voiceoverPromises)) as string[];
+
+  // update voiceovers generated flag
+  await updateVoiceoverGenerationFlag(storyId);
+  return voiceoverUrls;
 }
 
 async function saveImagesToR2(
@@ -146,4 +148,20 @@ async function saveImagesToR2(
 
   const imageUrls = await Promise.all(uploadPromises);
   return { imageUrls: imageUrls as string[] };
+}
+
+async function updateVoiceoverGenerationFlag(storyId: number) {
+  try {
+    const { error } = await supabaseAdmin
+      .from("stories")
+      .update({ voiceovers_generated: true })
+      .eq("id", storyId);
+
+    if (error) {
+      throw error;
+    }
+  } catch (error) {
+    console.error("Error updating story status:", error);
+    throw error;
+  }
 }

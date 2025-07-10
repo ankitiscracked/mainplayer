@@ -155,6 +155,7 @@ export type StoryLayout = z.infer<typeof layoutSchema>;
 export const storyModeSchema = z.enum(["comic", "video"]);
 
 export type StoryMode = z.infer<typeof storyModeSchema>;
+export type StoryViewMode = "voice" | "comic";
 
 export const storyPayload = z.object({
   input: z.string(),

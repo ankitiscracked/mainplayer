@@ -8,20 +8,7 @@
             size="lg"
             class="cursor-pointer"
           >
-            <div
-              class="flex items-center justify-center bg-white rounded-lg aspect-square text-sidebar-primary-foreground"
-            >
-              <img
-                src="/assets/mainplayer_logo.png"
-                alt="mainplayer"
-                class="rounded-md size-10"
-              />
-            </div>
-            <div class="grid flex-1 text-sm leading-tight text-left">
-              <span class="text-2xl font-semibold truncate text-stone-700"
-                >mainplayer</span
-              >
-            </div>
+            <LogoAndTitle />
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
