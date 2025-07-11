@@ -1,5 +1,9 @@
 import { GenerateContentResponse, GoogleGenAI } from "@google/genai";
-import type { CharacterDescriptions, StoryLayout } from "~/types";
+import type {
+  CharacterDescriptions,
+  CharacterType,
+  StoryLayout,
+} from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { Modality } from "@google/genai";
 import _ from "lodash";
@@ -77,7 +81,7 @@ export async function generateSingleImageUsingImagen(
   prompt: string,
   apiKey?: string
 ): Promise<string> {
-  console.log("prompt", prompt);
+  console.log("\n\nprompt:\n", prompt);
 
   const ai = new GoogleGenAI({ apiKey: apiKey });
 
@@ -105,7 +109,6 @@ export async function generateSingleImageUsingGemini(
   apiKey?: string
 ): Promise<string> {
   const ai = new GoogleGenAI({ apiKey: apiKey });
-  console.log("enhancedPrompt", prompt);
 
   const request = createImageGenerationRequest(prompt);
 

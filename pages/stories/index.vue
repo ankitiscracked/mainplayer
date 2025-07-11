@@ -90,10 +90,6 @@ import { Plus, Loader2, Trash2 } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 
-definePageMeta({
-  middleware: "auth",
-});
-
 const { getAllStories, deleteStory: deleteStoryFromDb } = useStories();
 const queryClient = useQueryClient();
 

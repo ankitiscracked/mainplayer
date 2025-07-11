@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { voiceoverSamples } from "~/lib/voiceover-samples";
 import { transcribeStoryActs } from "~/server/utils/audio-transcription";
 import { extractCharacterDescriptions } from "~/server/utils/character-extraction";
 import {
@@ -18,21 +18,19 @@ import {
 import { getUserGeminiApiKey } from "~/server/utils/user-api-key";
 import {
   CharacterDescriptions,
-  layoutSchema,
+  CharacterType,
   StoryAct,
   StoryLayout,
   storyPayload,
   StoryRecord,
   StoryStructure,
   StoryWithActs,
-  TemplateData,
 } from "~/types";
 
 export default defineEventHandler(async (event) => {
   const result = await readValidatedBody(event, storyPayload.safeParse);
 
   if (!result.success) {
-    console.log(result.error);
     throw createError({
       statusCode: 400,
       statusMessage: "Invalid request body",
@@ -50,7 +48,20 @@ export default defineEventHandler(async (event) => {
     isSubtitleNeeded,
     layout,
     mode,
+    characterType,
   } = result.data;
+
+  if (!voiceoverName && !characterType) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Voiceover name or character type is required",
+    });
+  }
+
+  let finalCharacterType = characterType;
+  if (voiceoverName) {
+    finalCharacterType = getCharacterTypeFromVoiceover(voiceoverName);
+  }
 
   try {
     let currentStoryId = storyId;
@@ -79,7 +90,7 @@ export default defineEventHandler(async (event) => {
 
     // Extract character descriptions for consistent visuals
     const characterDescriptions: CharacterDescriptions =
-      await extractCharacterDescriptions(input, geminiApiKey);
+      await extractCharacterDescriptions(input, geminiApiKey, characterType);
 
     // Emit progress for story structure
     await emitProgress(
@@ -132,7 +143,8 @@ export default defineEventHandler(async (event) => {
         isVoiceoverNeeded,
         voiceoverName,
         event,
-        aspectRatio
+        aspectRatio,
+        finalCharacterType
       );
     }
 
@@ -217,4 +229,17 @@ function getAspectRatio(layout: StoryLayout) {
     default:
       return "1:1";
   }
+}
+
+function getCharacterTypeFromVoiceover(voiceoverName: string) {
+  const voiceover = voiceoverSamples.find(
+    (voiceover) => voiceover.name === voiceoverName
+  );
+  if (!voiceover) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Invalid voiceover name",
+    });
+  }
+  return voiceover.characterType as CharacterType;
 }

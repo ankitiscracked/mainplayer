@@ -4,7 +4,7 @@ export const useAuth = () => {
   const { $supabase } = useNuxtApp();
   const user = useState<User | null>("user", () => null);
   const session = useState<Session | null>("session", () => null);
-  const loading = useState<boolean>("loading", () => false);
+  const loading = useState<boolean>("loading", () => true);
 
   const getSession = async () => {
     try {
@@ -63,7 +63,6 @@ export const useAuth = () => {
   };
 
   const initialize = async () => {
-    loading.value = true;
     try {
       const currentSession = await getSession();
       session.value = currentSession;
@@ -82,9 +81,7 @@ export const useAuth = () => {
       user.value = newSession?.user ?? null;
 
       if (event === "SIGNED_IN") {
-        console.log("User signed in");
       } else if (event === "SIGNED_OUT") {
-        console.log("User signed out");
         await navigateTo("/");
       }
     });

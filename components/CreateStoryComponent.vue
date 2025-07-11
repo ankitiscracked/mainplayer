@@ -106,6 +106,22 @@
           </div>
         </div>
       </div>
+
+      <div v-if="!selectedVoiceover">
+        <div class="flex items-center justify-between gap-2">
+          <span class="">Choose how you want your characters to look</span>
+          <Select v-model="selectedCharacter">
+            <SelectTrigger class="p-2 text-xs border-none hover:bg-stone-100">
+              <SelectValue placeholder="Character" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="male" class="text-xs">Male</SelectItem>
+              <SelectItem value="female" class="text-xs">Female</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <p class="text-sm text-gray-500">Custom characters are coming soon!</p>
+      </div>
     </div>
   </div>
 
@@ -180,7 +196,7 @@ const isVoiceoverNeeded = ref(false);
 const selectedVoiceover = ref<Voiceover | null>(null);
 const isSubtitlesNeeded = ref(false);
 const selectedLayout = ref<StoryLayout>("square");
-
+const selectedCharacter = ref<"male" | "female" | null>(null);
 const { session } = useAuth();
 
 const canGenerate = computed(

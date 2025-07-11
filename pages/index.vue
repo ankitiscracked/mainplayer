@@ -1,5 +1,6 @@
 <template>
-  <div class="xl:w-[70%] mx-auto">
+  <LandingPage v-if="!user" />
+  <div class="xl:w-[70%] mx-auto" v-else>
     <CreateStoryComponent
       v-if="!createdStory"
       @story-generated="createdStory = $event"
@@ -10,6 +11,8 @@
 
 <script setup lang="ts">
 import type { StoryWithActs } from "~/types";
+
+const { user } = useAuth();
 
 const createdStory = ref<StoryWithActs | null>(null);
 

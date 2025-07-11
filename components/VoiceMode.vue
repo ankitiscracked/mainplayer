@@ -3,7 +3,7 @@
     <div class="flex flex-col items-center mx-auto space-y-6 max-w-max">
       <!-- Current Act Image Display -->
       <div
-        class="relative w-full lg:h-[36rem] 2xl:h-[38rem] rounded-sm overflow-hidden shadow-sm"
+        class="relative w-full lg:h-[36rem] 2xl:h-[42rem] rounded-sm overflow-hidden shadow-sm"
       >
         <Transition name="fade" mode="out-in">
           <img
@@ -110,7 +110,6 @@
 </template>
 
 <script setup lang="ts">
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { StoryWithActs } from "~/types";
 import {
@@ -123,11 +122,6 @@ import {
 const props = defineProps<{
   story: StoryWithActs;
 }>();
-
-const imageLoading = ref(true);
-const handleLoaded = () => {
-  imageLoading.value = false;
-};
 
 const acts = computed(() => props.story.acts);
 const totalActs = computed(() => acts.value.length);

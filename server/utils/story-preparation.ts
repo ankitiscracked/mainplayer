@@ -5,6 +5,7 @@ import type {
   CharacterDescriptions,
   TemplateData,
   Artform,
+  CharacterType,
 } from "~/types";
 import { formatCharacterDescriptionsForPrompt } from "./character-extraction";
 import { GoogleGenAI } from "@google/genai";
@@ -98,10 +99,11 @@ export function createStorySchema() {
 export function createIndividualImagePrompts(
   storyStructure: StoryStructure,
   characterDescriptions: CharacterDescriptions,
-  artform: Artform
+  artform: Artform,
+  characterType: CharacterType
 ) {
   const characterPrompt = characterDescriptions
-    ? formatCharacterDescriptionsForPrompt(characterDescriptions)
+    ? formatCharacterDescriptionsForPrompt(characterDescriptions, characterType)
     : "";
 
   return storyStructure.acts.map((act: StoryAct, index: number) => {

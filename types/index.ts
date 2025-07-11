@@ -157,6 +157,9 @@ export const storyModeSchema = z.enum(["comic", "video"]);
 export type StoryMode = z.infer<typeof storyModeSchema>;
 export type StoryViewMode = "voice" | "comic";
 
+export const characterTypeSchema = z.enum(["male", "female"]);
+export type CharacterType = z.infer<typeof characterTypeSchema>;
+
 export const storyPayload = z.object({
   input: z.string(),
   storyId: z.number().optional(),
@@ -168,6 +171,7 @@ export const storyPayload = z.object({
   isSubtitleNeeded: z.boolean().optional(),
   layout: layoutSchema.default("square"),
   mode: storyModeSchema.default("comic"),
+  characterType: characterTypeSchema.optional(),
 });
 
 export type StoryPayload = z.infer<typeof storyPayload>;

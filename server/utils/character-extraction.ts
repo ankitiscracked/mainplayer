@@ -1,9 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
-import type { CharacterDescriptions } from "~/types";
+import _ from "lodash";
+import type { CharacterDescriptions, CharacterType } from "~/types";
 
 export async function extractCharacterDescriptions(
   userInput: string,
-  apiKey: string
+  apiKey: string,
+  characterType?: CharacterType
 ): Promise<CharacterDescriptions> {
   const genAI = new GoogleGenAI({ apiKey });
   const prompt = `Analyze the following story input and extract character descriptions for visual consistency across comic panels.
@@ -63,7 +65,8 @@ IMPORTANT: Return only valid JSON, no additional text or explanation.`;
 }
 
 export function formatCharacterDescriptionsForPrompt(
-  characters: CharacterDescriptions
+  characters: CharacterDescriptions,
+  characterType: CharacterType
 ): string {
   if (!characters || Object.keys(characters).length === 0) {
     return "";
@@ -73,7 +76,9 @@ export function formatCharacterDescriptionsForPrompt(
 
   if (characters.main_character) {
     const char = characters.main_character;
-    characterPrompt += `Main Character: ${char.appearance}`;
+    characterPrompt += `Main Character: ${_.capitalize(characterType)} ${
+      char.appearance
+    }`;
     if (char.clothing) {
       characterPrompt += `, ${char.clothing}`;
     }

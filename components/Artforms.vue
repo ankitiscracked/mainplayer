@@ -57,8 +57,6 @@ const props = defineProps<{
   selectedArtform: Artform | null;
 }>();
 
-console.log("selected artform", props.selectedArtform);
-
 const { $supabase } = useNuxtApp();
 const artformImagesEndpoint =
   "https://pub-87b983211aeb4fafb61f7e14a590db3f.r2.dev";

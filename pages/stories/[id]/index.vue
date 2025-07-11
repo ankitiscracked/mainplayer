@@ -131,6 +131,7 @@
       />
     </div>
   </div>
+  <NuxtPage />
 </template>
 
 <script setup lang="ts">
@@ -143,9 +144,6 @@ import EditPanel from "@/components/EditPanel.vue";
 import { toast } from "vue-sonner";
 import { nanoid } from "nanoid";
 import type { StoryAct, StoryWithActs } from "~/types";
-definePageMeta({
-  middleware: "auth",
-});
 
 const route = useRoute();
 const { getStoryWithActs, saveStoryActs } = useStories();
@@ -169,9 +167,7 @@ const {
 } = useQuery({
   queryKey: ["story", storyId],
   queryFn: async () => {
-    console.log("Fetching story with ID:", storyId.value);
     const result = await getStoryWithActs(storyId.value);
-    console.log("Story result:", result);
 
     if (!result) {
       throw new Error("Story not found");

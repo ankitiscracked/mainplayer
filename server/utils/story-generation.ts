@@ -1,18 +1,22 @@
 import { createError } from "h3";
+import _ from "lodash";
+import {
+  generateUniqueFileName,
+  generateVoiceoverFileName,
+  uploadImageToR2,
+  uploadVoiceoverToR2,
+} from "~/lib/r2";
 import { supabaseAdmin } from "~/lib/supabase";
-import { generateVoiceover } from "./voiceover-generation";
-import { generateUniqueFileName, uploadImageToR2 } from "~/lib/r2";
 import {
   CharacterDescriptions,
+  CharacterType,
   StoryAct,
   StoryStructure,
-  TemplateData,
 } from "~/types";
 import { generateImages } from "./gemini-image-generation";
 import { generateVideosWithLuma } from "./luma-video-generation";
 import { createIndividualImagePrompts } from "./story-preparation";
-import { generateVoiceoverFileName, uploadVoiceoverToR2 } from "~/lib/r2";
-import _ from "lodash";
+import { generateVoiceover } from "./voiceover-generation";
 
 export async function generateVideoActs(
   storyStructure: StoryStructure,
@@ -44,7 +48,8 @@ export async function generateImageActs(
   isVoiceoverNeeded: boolean = false,
   voiceoverName: string | undefined,
   event: any,
-  aspectRatio: string
+  aspectRatio: string,
+  characterType: CharacterType
 ): Promise<StoryAct[]> {
   const { data: artform, error } = await supabaseAdmin
     .from("artforms")
@@ -60,7 +65,8 @@ export async function generateImageActs(
   const imagePrompts = createIndividualImagePrompts(
     storyStructure,
     characterDescriptions,
-    artform
+    artform,
+    characterType
   );
 
   // Generate images using Gemini
@@ -117,7 +123,6 @@ export async function generateAndSaveVoiceovers(
     }
   });
 
-  console.log("generated voiceovers");
   const voiceoverUrls = (await Promise.all(voiceoverPromises)) as string[];
 
   // update voiceovers generated flag

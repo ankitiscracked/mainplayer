@@ -10,7 +10,6 @@ export default defineNuxtPlugin(() => {
     );
   }
 
-  console.log("creating supabase admin client");
   const supabaseAdmin = createClient<Database>(
     config.supabaseUrl,
     config.supabaseServiceRoleKey as string

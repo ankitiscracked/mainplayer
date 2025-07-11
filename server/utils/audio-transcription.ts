@@ -5,7 +5,6 @@ export async function transcribeStoryActs(
   acts: StoryAct[],
   event: any
 ): Promise<void> {
-  console.log("transcribing story acts");
   try {
     // Filter acts that have voiceover URLs
     const actsWithVoiceover = acts.filter((act) => act.voiceover_url);
@@ -18,8 +17,6 @@ export async function transcribeStoryActs(
     // Process all acts in parallel
     const transcriptionPromises = actsWithVoiceover.map(async (act) => {
       try {
-        console.log(`Starting transcription for act ${act.act_number}`);
-
         // Download audio from R2 URL
         const audioResponse = await fetch(act.voiceover_url!);
         if (!audioResponse.ok) {
@@ -38,7 +35,6 @@ export async function transcribeStoryActs(
         // Update the database with the transcript
         if (transcript && act.id) {
           await updateStoryActTranscript(act.id, transcript);
-          console.log(`Transcription completed for act ${act.act_number}`);
         }
 
         return transcript;
@@ -49,7 +45,6 @@ export async function transcribeStoryActs(
     });
 
     await Promise.all(transcriptionPromises);
-    console.log("all transcriptions completed");
   } catch (error) {
     console.error("Error in transcribeStoryActs:", error);
   }
